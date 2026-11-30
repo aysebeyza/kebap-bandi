@@ -170,7 +170,12 @@ func _draw() -> void:
 	var ar := Rect2(cx - 120, size.y * 0.66, 240, 76)
 	_kutu(ar, Color(0.35, 0.22, 0.12, 0.85), 38)
 	var para := ar.position + Vector2(42, 38)
-	draw_circle(para, 30, Color("8a5a12"))
-	draw_circle(para, 26, Color("f6c33b"))
-	draw_circle(para, 17, Color("e0a422"))
+	_daire(para, 30, Color("8a5a12"))
+	_daire(para, 26, Color("f6c33b"))
+	_daire(para, 17, Color("e0a422"))
 	_yazi(Vector2(ar.position.x + 145, ar.get_center().y), str(Oyun.altin), 46, Color.WHITE, 6, Color(0.25, 0.15, 0.08))
+
+
+## Kenarları yumuşatılmış dolu daire (Godot'nun varsayılanı tırtıklı çizer).
+func _daire(m: Vector2, r: float, renk: Color) -> void:
+	draw_circle(m, r, renk, true, -1.0, true)

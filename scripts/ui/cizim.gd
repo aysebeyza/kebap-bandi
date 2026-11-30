@@ -5,6 +5,9 @@ extends RefCounted
 const KONTUR := Color("3b2416")
 ## Blender simgesinin çizim boyu / istenen yarıçap (nesne simgenin ~%40'ını kaplar).
 const SIMGE_OLCEK := 2.5
+## Resmi kendi karesini tamamen dolduran (yuvarlak) çizimler diğerlerinden büyük görünür;
+## burada küçültülür.
+const BOY_DUZELTME := {"domates": 0.8}
 
 static var _dokular := {}
 
@@ -29,7 +32,7 @@ static func _simge(ci: CanvasItem, id: String, m: Vector2, r: float) -> bool:
 	var t := doku(id)
 	if t == null:
 		return false
-	var boy := r * SIMGE_OLCEK
+	var boy := r * SIMGE_OLCEK * float(BOY_DUZELTME.get(id, 1.0))
 	ci.draw_texture_rect(t, Rect2(m - Vector2(boy, boy) * 0.5, Vector2(boy, boy)), false)
 	return true
 

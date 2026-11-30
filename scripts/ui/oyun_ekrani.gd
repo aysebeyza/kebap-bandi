@@ -628,6 +628,16 @@ func _kutu(r: Rect2, renk: Color, yaricap: float, kenar: int = 0, kenar_renk: Co
 	draw_style_box(sb, r)
 
 
+## Yazıyı yazı tipi ölçülerine göre tam ortalar (rozetlerdeki rakamlar için).
+func _ortali_yazi(merkez: Vector2, metin: String, boy: int, renk: Color, kontur: int = 0, kontur_renk: Color = Cizim.KONTUR) -> void:
+	var olcu := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy)
+	var taban := merkez.y + (_font.get_ascent(boy) - _font.get_descent(boy)) * 0.5
+	var p := Vector2(merkez.x - olcu.x * 0.5, taban)
+	if kontur > 0:
+		draw_string_outline(_font, p, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, kontur, kontur_renk)
+	draw_string(_font, p, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+
+
 func _yazi(merkez: Vector2, metin: String, boy: int, renk: Color, kontur: int = 0, kontur_renk: Color = Cizim.KONTUR) -> void:
 	var w := maxf(800.0, size.x)
 	var p := Vector2(merkez.x - w * 0.5, merkez.y + boy * 0.35)
@@ -745,7 +755,7 @@ func _usta() -> void:
 		_kutu(g, Color("4a4d52"), 16, 5)
 		draw_rect(Rect2(g.position + Vector2(18, 16), Vector2(g.size.x - 36, 36)), Color("f07a2a"))
 		for k in 6:
-			draw_circle(g.position + Vector2(40 + k * 64, 34), 10, Color("ffc04a"))
+			_daire(g.position + Vector2(40 + k * 64, 34), 10, Color("ffc04a"))
 		for k in 5:
 			draw_line(Vector2(g.position.x + 18, g.position.y + 20 + k * 8), Vector2(g.end.x - 18, g.position.y + 20 + k * 8), Color(0.3, 0.3, 0.32, 0.6), 2)
 	var pisenler: Array = bolum.d.pisenler
@@ -753,7 +763,7 @@ func _usta() -> void:
 		var p: Dictionary = pisenler[k]
 		var yer := _mangal_yeri(k)
 		var oran := 1.0 - float(p.kalan) / float(bolum.pisme_adim)
-		draw_circle(yer, 40, Color(0.15, 0.1, 0.08, 0.6))
+		_daire(yer, 40, Color(0.15, 0.1, 0.08, 0.6))
 		draw_arc(yer, 40, -PI * 0.5, -PI * 0.5 + TAU * oran, 24, Color("ffd54a"), 7, true)
 		Cizim.ciz(self, p.yemek, yer, 36.0)
 	if pisenler.size() > 4:
@@ -814,14 +824,13 @@ func _balon(i: int) -> void:
 	# adet rozeti (yemeği alınca zıplar)
 	var zipla := 1.0 + 0.35 * sin(_sevinc[i] * PI)
 	var rozet := kart.end - Vector2(14, 14)
-	var rr := 27.0 * zipla
-	draw_circle(rozet + Vector2(0, 4), rr + 5, Color(0.2, 0.1, 0.03, 0.3))
-	draw_circle(rozet, rr + 5, CERCEVE)
-	draw_circle(rozet, rr, Color("e8553c"))
-	draw_circle(rozet + Vector2(0, rr * 0.25), rr * 0.8, Color("d43f2a"))
-	draw_circle(rozet + Vector2(-rr * 0.32, -rr * 0.38), rr * 0.28, Color(1, 1, 1, 0.55))
-	var boy := int(40 * zipla)
-	_yazi(rozet + Vector2(0, 1), str(kol.kalan), boy, Color.WHITE, 7, Color("5e1a0e"))
+	var rr := 25.0 * zipla
+	_daire(rozet + Vector2(0, 4), rr + 7, Color(0.2, 0.1, 0.03, 0.3))
+	_daire(rozet, rr + 7, CERCEVE)
+	_daire(rozet, rr + 4, Color.WHITE)
+	_daire(rozet, rr, Color("e2452f"))
+	draw_arc(rozet, rr * 0.7, PI * 1.15, PI * 1.6, 12, Color(1, 1, 1, 0.6), rr * 0.18, true)
+	_ortali_yazi(rozet, str(kol.kalan), int(36 * zipla), Color.WHITE, 4, Color("8a1f12"))
 	# tarif şeridi
 	var tarif: Array = _tarifler[kol.yemek]
 	var genis := tarif.size() * 46.0 + 16.0
@@ -845,10 +854,10 @@ func _ust_bilgi() -> void:
 	var ar := Rect2(cx - 100, _ust + 150, 200, 64)
 	_kutu(ar, Color(0.35, 0.22, 0.12, 0.8), 32)
 	var para := ar.position + Vector2(34, 32)
-	draw_circle(para, 26, Color("8a5a12"))
-	draw_circle(para, 22, Color("f6c33b"))
-	draw_circle(para, 14, Color("e0a422"))
-	draw_circle(para + Vector2(-6, -7), 5, Color(1, 1, 1, 0.7))
+	_daire(para, 26, Color("8a5a12"))
+	_daire(para, 22, Color("f6c33b"))
+	_daire(para, 14, Color("e0a422"))
+	_daire(para + Vector2(-6, -7), 5, Color(1, 1, 1, 0.7))
 	_yazi(Vector2(ar.position.x + 120, ar.get_center().y), str(Oyun.altin), 40, Color.WHITE, 6, Color(0.25, 0.15, 0.08))
 	_ses_ciz()
 	_hiz_ciz()
@@ -899,7 +908,7 @@ func _sutunlar() -> void:
 		var s: Array = bolum.d.sutunlar[c]
 		var ust := _sutun_ust_konum(c) + Vector2(sin(_sallanma[c] * 30.0) * 10.0 * _sallanma[c], 0)
 		if not s.is_empty():
-			draw_circle(ust, 56, Color(1, 1, 1, 0.35))
+			_daire(ust, 56, Color(1, 1, 1, 0.35))
 			if c == _ipucu_sutun:
 				var nabiz := 0.5 + 0.5 * sin(_zaman * 8.0)
 				draw_arc(ust, 64 + nabiz * 8, 0, TAU, 40, Color(1, 0.85, 0.2, 0.9), 8, true)
@@ -1049,10 +1058,10 @@ func _parcacik_ciz(turler: Array) -> void:
 		match q.tur:
 			"kivilcim":
 				renk.a = 1.0 - oran
-				draw_circle(q.p, q.boy * (1.0 - oran * 0.5), renk)
+				_daire(q.p, q.boy * (1.0 - oran * 0.5), renk)
 			"duman":
 				renk.a = 0.35 * (1.0 - oran)
-				draw_circle(q.p, q.boy * (1.0 + oran * 2.0), renk)
+				_daire(q.p, q.boy * (1.0 + oran * 2.0), renk)
 			"konfeti":
 				draw_set_transform(q.p, q.aci, Vector2(1, absf(cos(q.aci * 1.3)) * 0.8 + 0.2))
 				draw_rect(Rect2(-q.boy * 0.5, -q.boy * 0.3, q.boy, q.boy * 0.6), renk)
@@ -1061,8 +1070,8 @@ func _parcacik_ciz(turler: Array) -> void:
 				renk.a = 1.0 - oran
 				var b: float = q.boy * (0.8 + 0.4 * minf(1.0, oran * 4.0))
 				var p: Vector2 = q.p
-				draw_circle(p + Vector2(-b * 0.5, 0), b * 0.55, renk)
-				draw_circle(p + Vector2(b * 0.5, 0), b * 0.55, renk)
+				_daire(p + Vector2(-b * 0.5, 0), b * 0.55, renk)
+				_daire(p + Vector2(b * 0.5, 0), b * 0.55, renk)
 				draw_colored_polygon(PackedVector2Array([p + Vector2(-b * 1.02, b * 0.15), p + Vector2(b * 1.02, b * 0.15), p + Vector2(0, b * 1.2)]), renk)
 
 
@@ -1171,12 +1180,12 @@ func _yardimci_ciz() -> void:
 			var uc := m + Vector2(cos(PI * 1.25), sin(PI * 1.25)) * 26
 			draw_colored_polygon(PackedVector2Array([uc + Vector2(-16, -2), uc + Vector2(12, -10), uc + Vector2(4, 16)]), renk)
 		else:
-			draw_circle(m + Vector2(0, -6), 20, Color(1, 0.86, 0.3, renk.a))
+			_daire(m + Vector2(0, -6), 20, Color(1, 0.86, 0.3, renk.a))
 			draw_rect(Rect2(m + Vector2(-9, 12), Vector2(18, 14)), renk)
 			draw_line(m + Vector2(-9, 19), m + Vector2(9, 19), Color("8f5729"), 2)
 		var alt := Vector2(r.get_center().x, r.end.y - 26)
-		draw_circle(alt + Vector2(-26, 0), 11, Color("f6c33b"))
-		draw_circle(alt + Vector2(-26, 0), 7, Color("e0a422"))
+		_daire(alt + Vector2(-26, 0), 11, Color("f6c33b"))
+		_daire(alt + Vector2(-26, 0), 7, Color("e0a422"))
 		_yazi(alt + Vector2(10, 0), str(d[2]), 30, renk, 5, Color(0.25, 0.15, 0.08))
 	var metin := ""
 	if _ogretici == 0:
@@ -1229,7 +1238,7 @@ func _arti_yuva_ciz(_g: float) -> void:
 	var alt := Vector2(r.get_center().x, r.end.y - 20)
 	var bedel: int = bolum.yuva_bedeli(Oyun.ekonomi)
 	if bedel >= 0:
-		draw_circle(alt + Vector2(-20, 0), 10, Color("f6c33b"))
+		_daire(alt + Vector2(-20, 0), 10, Color("f6c33b"))
 		_yazi(alt + Vector2(8, 0), str(bedel), 24, Color.WHITE, 5, Color(0.25, 0.15, 0.08))
 
 
@@ -1342,5 +1351,10 @@ func _bag_ciz() -> void:
 				var q := a2.lerp(b2, (j + 0.5) / parca)
 				draw_line(q - yon.orthogonal() * 4 - yon * 3, q + yon.orthogonal() * 4 + yon * 3, Color("a8692f"), 2, true)
 			for q: Vector2 in [a2, b2]:
-				draw_circle(q, 11, Color("4a2a12"))
-				draw_circle(q, 7, Color("f2c14a"))
+				_daire(q, 11, Color("4a2a12"))
+				_daire(q, 7, Color("f2c14a"))
+
+
+## Kenarları yumuşatılmış dolu daire (Godot'nun varsayılanı tırtıklı çizer).
+func _daire(m: Vector2, r: float, renk: Color) -> void:
+	draw_circle(m, r, renk, true, -1.0, true)
