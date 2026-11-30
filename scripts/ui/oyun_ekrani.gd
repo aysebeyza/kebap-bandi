@@ -164,7 +164,7 @@ func _yerlesim() -> void:
 	_mutfak = _tezgah.grow(-100)
 	var mc := _mutfak.get_center()
 	_mangal = Rect2(mc.x - 200, mc.y + 70, 400, 100)
-	_tepsi = Rect2(150, _tezgah.end.y + 255, w - 300, 140)
+	_tepsi = Rect2(150, _tezgah.end.y + 255, w - 174, 140)
 	_sutun_alani = Rect2(24, _tepsi.end.y + 30, w - 48, h - _tepsi.end.y - 50)
 	_koltuk_bas.clear()
 	for slot in ayar.koltuk_slotlari:
@@ -347,10 +347,6 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if _geri_dugmesi().has_point(p):
 		_geri_al()
-		accept_event()
-		return
-	if _ipucu_dugmesi().has_point(p):
-		_ipucu_al()
 		accept_event()
 		return
 	if _hiz_dugmesi().grow(10).has_point(p):
@@ -1096,14 +1092,10 @@ func _ses_ciz() -> void:
 		draw_line(m + Vector2(24, -9), m + Vector2(10, 9), Color("ff6a5a"), 4, true)
 
 
-# --- Yardımcılar: geri al, ipucu; öğretici; duraklatma ---------------------------
+# --- Yardımcılar: geri al; öğretici; duraklatma ---------------------------
 
 func _geri_dugmesi() -> Rect2:
 	return Rect2(24, _tepsi.position.y, 112, _tepsi.size.y)
-
-
-func _ipucu_dugmesi() -> Rect2:
-	return Rect2(size.x - 136, _tepsi.position.y, 112, _tepsi.size.y)
 
 
 func _bolum_etiketi() -> Rect2:
@@ -1125,20 +1117,6 @@ func _geri_al_ve_devam() -> void:
 	if bolum.geri_al_altinla(Oyun.durum, Oyun.ekonomi):
 		Oyun.altin_harcandi()
 		_devam_et()
-
-
-func _ipucu_al() -> void:
-	var s := OtoOyuncu.sec(bolum)
-	if s < 0:
-		_bilgi_goster("Bekle, yemekler yolda!")
-		return
-	if not Ekonomi.harca(Oyun.durum, int(Oyun.ekonomi.ipucu_bedeli)):
-		_bilgi_goster("Yeterli altın yok")
-		return
-	Oyun.altin_harcandi()
-	Ses.cal("altin", 1.3, -6.0)
-	_ipucu_sutun = s
-	_ipucu_sure = 3.0
 
 
 func _bilgi_goster(metin: String) -> void:
@@ -1168,21 +1146,15 @@ func _yardim_guncelle(delta: float) -> void:
 
 
 func _yardimci_ciz() -> void:
-	for d: Array in [[_geri_dugmesi(), "geri", int(Oyun.ekonomi.geri_al_bedeli), bolum.geri_alinabilir()],
-			[_ipucu_dugmesi(), "ipucu", int(Oyun.ekonomi.ipucu_bedeli), true]]:
+	for d: Array in [[_geri_dugmesi(), "geri", int(Oyun.ekonomi.geri_al_bedeli), bolum.geri_alinabilir()]]:
 		var r: Rect2 = d[0]
 		var etkin: bool = d[3] and Oyun.altin >= int(d[2])
 		_kutu(r, Color("8f5729") if etkin else Color("8f7a66"), 26, 5, Color("5e3517"))
 		var m := r.get_center() + Vector2(0, -16)
 		var renk := Color.WHITE if etkin else Color(1, 1, 1, 0.5)
-		if d[1] == "geri":
-			draw_arc(m, 26, -PI * 0.15, PI * 1.25, 20, renk, 9, true)
-			var uc := m + Vector2(cos(PI * 1.25), sin(PI * 1.25)) * 26
-			draw_colored_polygon(PackedVector2Array([uc + Vector2(-16, -2), uc + Vector2(12, -10), uc + Vector2(4, 16)]), renk)
-		else:
-			_daire(m + Vector2(0, -6), 20, Color(1, 0.86, 0.3, renk.a))
-			draw_rect(Rect2(m + Vector2(-9, 12), Vector2(18, 14)), renk)
-			draw_line(m + Vector2(-9, 19), m + Vector2(9, 19), Color("8f5729"), 2)
+		draw_arc(m, 26, -PI * 0.15, PI * 1.25, 20, renk, 9, true)
+		var uc := m + Vector2(cos(PI * 1.25), sin(PI * 1.25)) * 26
+		draw_colored_polygon(PackedVector2Array([uc + Vector2(-16, -2), uc + Vector2(12, -10), uc + Vector2(4, 16)]), renk)
 		var alt := Vector2(r.get_center().x, r.end.y - 26)
 		_daire(alt + Vector2(-26, 0), 11, Color("f6c33b"))
 		_daire(alt + Vector2(-26, 0), 7, Color("e0a422"))
