@@ -364,7 +364,9 @@ func _bayrak(id: String, r: Rect2) -> void:
 
 func _serit_ciz(i: int, r: Rect2) -> void:
 	var u: Dictionary = veri.ulkeler[i]
-	var s := Rect2(r.size.x * 0.5 - 330, r.position.y + 40, 660, 120)
+	# Şerit, bölge görünür kaldıkça üst çubuğun altına yapışır (altınla çakışmaz).
+	var y := clampf(_ust + 104, r.position.y + 40, r.end.y - 170)
+	var s := Rect2(r.size.x * 0.5 - 330, y, 660, 120)
 	_kutu(Rect2(s.position + Vector2(0, 8), s.size), Color(0.2, 0.1, 0.03, 0.35), 40)
 	_kutu(s, Color(str(u.renk)).darkened(0.1), 40, 6, Color("fff3dc"))
 	_bayrak(str(u.id), Rect2(s.position + Vector2(36, 30), Vector2(96, 64)))

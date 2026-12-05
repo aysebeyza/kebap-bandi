@@ -729,9 +729,11 @@ func _bant(t: float) -> void:
 
 func _usta() -> void:
 	var m := _mutfak.get_center()
-	# döner ocağı (sol)
+	# döner ocağı (sol) — yalnızca Türkiye'de
 	var ocak := Cizim.doku("doner_ocagi")
-	if ocak:
+	if _ulke_id != "turkiye":
+		pass
+	elif ocak:
 		_resim(ocak, Rect2(_mutfak.position.x + 14, _mutfak.position.y + 10, 170, _mutfak.size.y - 24))
 	else:
 		var d := Vector2(_mutfak.position.x + 90, m.y - 20)

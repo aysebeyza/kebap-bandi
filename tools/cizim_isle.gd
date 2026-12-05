@@ -93,9 +93,11 @@ func _yukle(yol: String) -> Image:
 
 ## Köşeler saydam değilse, kenarlardan başlayıp köşe rengine benzeyen bitişik
 ## pikselleri saydam yapar (taşma dolgusu). Kenar piksellerini yumuşatır.
-func _arka_plani_sil(img: Image) -> void:
+func _arka_plani_sil(img: Image, cizgileri_sil: bool = false) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
+	if cizgileri_sil:
+		img.set_data(w, h, false, Image.FORMAT_RGBA8, _izgara_cizgilerini_sil(img.get_data(), w, h))
 	var koseler := [img.get_pixel(0, 0), img.get_pixel(w - 1, 0), img.get_pixel(0, h - 1), img.get_pixel(w - 1, h - 1)]
 	var saydam := 0
 	var ort := Color(0, 0, 0, 0)
@@ -331,13 +333,15 @@ func _ulkeleri_isle(ham: String, cikti: String) -> int:
 				yeni_malzeme.append(str(m.id))
 		var izgaralar := {"malzemeler": yeni_malzeme, "yemekler": (u.yemekler as Array).duplicate()}
 		for ad: String in izgaralar:
-			var yol := klasor.path_join(ad + ".png")
+			var yol := _bul(klasor, ad)
 			var kimlikler: Array = izgaralar[ad]
-			if kimlikler.is_empty() or not FileAccess.file_exists(yol):
+			if kimlikler.is_empty() or yol == "":
 				continue
 			var img := _yukle(yol)
-			_arka_plani_sil(img)
-			var boy := izgara_boyu(kimlikler.size())
+			_arka_plani_sil(img, true)
+			var boy := _izgara_sec(img, kimlikler.size())
+			if boy != izgara_boyu(kimlikler.size()):
+				print("  ızgara %dx%d bulundu (beklenen %s); fazla hücreler atlanır" % [boy.x, boy.y, izgara_boyu(kimlikler.size())])
 			var hucreler := _hucrelere_ayir(img, boy.x, boy.y)
 			for i in kimlikler.size():
 				if not hucreler.has(i):
@@ -351,17 +355,22 @@ func _ulkeleri_isle(ham: String, cikti: String) -> int:
 				yazilan += 1
 			print(u.id, "/", ad, ": kesildi")
 		for tek: Array in [["usta", true, 512], ["arka_plan", false, 1920], ["harita", false, 2400]]:
-			var yol := klasor.path_join(str(tek[0]) + ".png")
-			if not FileAccess.file_exists(yol):
+			var yol := _bul(klasor, str(tek[0]))
+			if yol == "":
 				continue
 			var img := _yukle(yol)
 			if tek[1]:
 				_arka_plani_sil(img)
+				if _opak_oran(img) > 0.45:
+					print("  %s: düz zemin yok, boyalı zemin siliniyor (sonucu kontrol et)" % tek[0])
+					_boyali_zemini_sil(img)
 				var kare := _kirp_kare(img)
 				if kare:
 					img = kare
 					img.resize(SIMGE_BOYU, SIMGE_BOYU, Image.INTERPOLATE_LANCZOS)
 			else:
+				if tek[0] == "harita":
+					_arka_plani_sil(img)  # beyaz zemin saydam olur, altından haritanın denizi görünür
 				var oran := float(tek[2]) / maxi(img.get_width(), img.get_height())
 				if oran < 1.0:
 					img.resize(int(img.get_width() * oran), int(img.get_height() * oran), Image.INTERPOLATE_LANCZOS)
@@ -369,3 +378,241 @@ func _ulkeleri_isle(ham: String, cikti: String) -> int:
 			yazilan += 1
 			print(u.id, "/", tek[0], ": hazır")
 	return yazilan
+
+
+## Klasördeki resim yolu (.png, .jpg ya da .jpeg); yoksa "".
+func _bul(klasor: String, ad: String) -> String:
+	for uzanti in ["png", "jpg", "jpeg", "webp"]:
+		var yol := klasor.path_join(ad + "." + uzanti)
+		if FileAccess.file_exists(yol):
+			return yol
+	return ""
+
+
+## Yapay zekâ bazen istenenden fazla hücre çizer (ör. 4x2 yerine 4x3). Büyük çizim
+## parçalarının merkezlerine bakıp her hücreye tam bir çizim düşen ızgarayı seçer.
+## Eşitlikte beklenen ızgara kazanır. Dönen ızgaranın ilk n hücresi kullanılır.
+func _izgara_sec(img: Image, n: int) -> Vector2i:
+	var beklenen := izgara_boyu(n)
+	var merkezler := _buyuk_parca_merkezleri(img)
+	if merkezler.size() <= n:
+		return beklenen
+	var en_iyi := beklenen
+	var en_puan := _izgara_puani(merkezler, beklenen, img.get_size())
+	for s in range(2, 6):
+		for r in range(1, 5):
+			if s * r < n:
+				continue
+			var puan := _izgara_puani(merkezler, Vector2i(s, r), img.get_size())
+			if puan > en_puan:
+				en_puan = puan
+				en_iyi = Vector2i(s, r)
+	return en_iyi
+
+
+## Tam bir büyük parça düşen hücre sayısı; boş kalan ya da kalabalık hücre ceza.
+func _izgara_puani(merkezler: Array, boy: Vector2i, olcu: Vector2i) -> int:
+	var sayac := {}
+	for m: Vector2 in merkezler:
+		var h := mini(int(m.x / (float(olcu.x) / boy.x)), boy.x - 1) + mini(int(m.y / (float(olcu.y) / boy.y)), boy.y - 1) * boy.x
+		sayac[h] = sayac.get(h, 0) + 1
+	var puan := 0
+	for h: int in sayac:
+		puan += 1 if sayac[h] == 1 else -sayac[h]
+	return puan - (boy.x * boy.y - sayac.size())
+
+
+## Saydam olmayan büyük parçaların (en büyüğün %15'inden büyük) merkezleri.
+func _buyuk_parca_merkezleri(img: Image) -> Array:
+	const K := 8
+	var w := img.get_width()
+	var h := img.get_height()
+	var mw := (w + K - 1) / K
+	var mh := (h + K - 1) / K
+	var veri := img.get_data()
+	var maske := PackedByteArray()
+	maske.resize(mw * mh)
+	for y in h:
+		for x in w:
+			if veri[(y * w + x) * 4 + 3] > 60:
+				maske[(y / K) * mw + x / K] = 1
+	var gorulen := PackedByteArray()
+	gorulen.resize(mw * mh)
+	var parcalar := []
+	for basla in mw * mh:
+		if maske[basla] == 0 or gorulen[basla]:
+			continue
+		gorulen[basla] = 1
+		var kuyruk := PackedInt32Array([basla])
+		var b := 0
+		var x0 := mw
+		var y0 := mh
+		var x1 := -1
+		var y1 := -1
+		while b < kuyruk.size():
+			var i := kuyruk[b]
+			b += 1
+			var x := i % mw
+			var y := i / mw
+			x0 = mini(x0, x)
+			y0 = mini(y0, y)
+			x1 = maxi(x1, x)
+			y1 = maxi(y1, y)
+			for k: int in [i - 1 if x > 0 else -1, i + 1 if x < mw - 1 else -1, i - mw if y > 0 else -1, i + mw if y < mh - 1 else -1]:
+				if k >= 0 and maske[k] == 1 and not gorulen[k]:
+					gorulen[k] = 1
+					kuyruk.append(k)
+		parcalar.append([kuyruk.size(), Vector2((x0 + x1 + 1) * 0.5 * K, (y0 + y1 + 1) * 0.5 * K)])
+	var en_buyuk := 0
+	for p: Array in parcalar:
+		en_buyuk = maxi(en_buyuk, p[0])
+	var sonuc := []
+	for p: Array in parcalar:
+		if p[0] >= en_buyuk * 0.15:
+			sonuc.append(p[1])
+	return sonuc
+
+
+## Bazı çizimlerde hücreler arasında açık gri ızgara çizgileri olur; çizgiler bütün
+## çizimleri birbirine bağlar. Neredeyse tamamı açık renkli olan satır ve sütunlardaki
+## açık pikseller beyaza boyanır (resmin kenarındaki çerçeve de).
+func _izgara_cizgilerini_sil(veri: PackedByteArray, w: int, h: int) -> PackedByteArray:
+	var zr := 255
+	var zg := 255
+	var zb := 255
+	var acik := func(o: int) -> bool:
+		var a := mini(veri[o], mini(veri[o + 1], veri[o + 2]))
+		var b := maxi(veri[o], maxi(veri[o + 1], veri[o + 2]))
+		return a > 165 and b - a < 30
+	# Çizgi pikseli: beyazdan belirgin koyu, renksiz gri. Beyaz tabak kenarları sayılmaz.
+	var gri := func(o: int) -> bool:
+		var a := mini(veri[o], mini(veri[o + 1], veri[o + 2]))
+		var b := maxi(veri[o], maxi(veri[o + 1], veri[o + 2]))
+		return a > 150 and b < 238 and b - a < 20
+	var satirlar := []
+	for y in h:
+		var say := 0
+		for x in w:
+			if gri.call((y * w + x) * 4):
+				say += 1
+		if say > w * 0.6:
+			satirlar.append(y)
+	var sutunlar := []
+	for x in w:
+		var say := 0
+		for y in h:
+			if gri.call((y * w + x) * 4):
+				say += 1
+		if say > h * 0.6:
+			sutunlar.append(x)
+	for y: int in satirlar:
+		for x in w:
+			var o := (y * w + x) * 4
+			if acik.call(o):
+				veri[o] = zr
+				veri[o + 1] = zg
+				veri[o + 2] = zb
+	for x: int in sutunlar:
+		for y in h:
+			var o := (y * w + x) * 4
+			if acik.call(o):
+				veri[o] = zr
+				veri[o + 1] = zg
+				veri[o + 2] = zb
+	return veri
+
+
+func _opak_oran(img: Image) -> float:
+	var veri := img.get_data()
+	var say := 0
+	for i in range(3, veri.size(), 4):
+		if veri[i] > 60:
+			say += 1
+	return float(say) / (veri.size() / 4)
+
+
+## Karakterin arkası düz renk değilse (boyalı oda vb.): kenarlardan başlayıp renk
+## geçişlerini adım adım takip ederek zemini siler; koyu dış çizgide durur. Sonra
+## yalnızca ortadaki en büyük parça (karakter) kalır.
+func _boyali_zemini_sil(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var veri := img.get_data()
+	var gorulen := PackedByteArray()
+	gorulen.resize(w * h)
+	var kuyruk := PackedInt32Array()
+	for x in w:
+		kuyruk.append(x)
+		kuyruk.append((h - 1) * w + x)
+	for y in h:
+		kuyruk.append(y * w)
+		kuyruk.append(y * w + w - 1)
+	for i in kuyruk:
+		gorulen[i] = 1
+	const ADIM := 20.0
+	var b := 0
+	while b < kuyruk.size():
+		var i := kuyruk[b]
+		b += 1
+		var o := i * 4
+		veri[o + 3] = 0
+		var x := i % w
+		var y := i / w
+		for k: int in [i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1, i - w if y > 0 else -1, i + w if y < h - 1 else -1]:
+			if k < 0 or gorulen[k]:
+				continue
+			var q := k * 4
+			var parlak := (veri[q] + veri[q + 1] + veri[q + 2]) / 3.0
+			if parlak < 70.0:
+				continue  # dış çizgi
+			var dr := veri[q] - veri[o]
+			var dg := veri[q + 1] - veri[o + 1]
+			var db := veri[q + 2] - veri[o + 2]
+			if sqrt(dr * dr + dg * dg + db * db) < ADIM:
+				gorulen[k] = 1
+				kuyruk.append(k)
+	img.set_data(w, h, false, Image.FORMAT_RGBA8, veri)
+	_ortadaki_parcayi_birak(img)
+
+
+## Ortadaki en büyük opak parçayı bırakır, diğerlerini siler.
+func _ortadaki_parcayi_birak(img: Image) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var veri := img.get_data()
+	var etiket := PackedInt32Array()
+	etiket.resize(w * h)
+	etiket.fill(-1)
+	var boylar := []
+	var orta_puan := []
+	for basla in w * h:
+		if veri[basla * 4 + 3] <= 60 or etiket[basla] >= 0:
+			continue
+		var no := boylar.size()
+		etiket[basla] = no
+		var kuyruk := PackedInt32Array([basla])
+		var b := 0
+		var orta := 0
+		while b < kuyruk.size():
+			var i := kuyruk[b]
+			b += 1
+			var x := i % w
+			var y := i / w
+			if absi(x - w / 2) < w / 6 and absi(y - h / 2) < h / 4:
+				orta += 1
+			for k: int in [i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1, i - w if y > 0 else -1, i + w if y < h - 1 else -1]:
+				if k >= 0 and etiket[k] < 0 and veri[k * 4 + 3] > 60:
+					etiket[k] = no
+					kuyruk.append(k)
+		boylar.append(kuyruk.size())
+		orta_puan.append(orta)
+	var sec := -1
+	for no in boylar.size():
+		if sec < 0 or orta_puan[no] > orta_puan[sec]:
+			sec = no
+	if sec < 0:
+		return
+	for i in w * h:
+		if etiket[i] != sec:
+			veri[i * 4 + 3] = 0
+	img.set_data(w, h, false, Image.FORMAT_RGBA8, veri)
