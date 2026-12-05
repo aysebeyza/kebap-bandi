@@ -176,6 +176,11 @@ func _draw() -> void:
 			var ust := _dunya_boyu() - (i + 1) * BOLGE - _kaydirma
 			if ust < size.y and ust + BOLGE > 0:
 				_yakinda_ciz(i, Rect2(0, ust, size.x, BOLGE))
+	# Ülke şeritleri taşların üstünde durur (yapışkan başlık gibi).
+	for i: int in veri.ulkeler.size():
+		var ust := _dunya_boyu() - (i + 1) * BOLGE - _kaydirma
+		if ust < size.y and ust + BOLGE > 0:
+			_serit_ciz(i, Rect2(0, ust, size.x, BOLGE))
 	_ust_cubuk()
 	_oyna_ciz()
 	if _kutlama_sure > 0.0 and kutla >= 0:
@@ -215,7 +220,6 @@ func _bolge_ciz(i: int, r: Rect2) -> void:
 		draw_texture_rect(resim, Rect2(r.position + (r.size - ts * o) * 0.5, ts * o), false)
 	else:
 		_bolge_kodla(i, r)
-	_serit_ciz(i, r)
 
 
 ## Çizimi olmayan ülke için kodla çizilmiş kara parçası, ağaçlar ve simge yapı.
