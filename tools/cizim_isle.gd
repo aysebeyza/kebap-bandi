@@ -20,6 +20,7 @@ const TEKLER := {
 	"bant": [true, 1400],
 	"arka_plan": [false, 1920],
 }
+const Veri = preload("res://scripts/core/veri.gd")
 const SIMGE_BOYU := 512
 const TOLERANS := 0.13
 
@@ -79,6 +80,7 @@ func _init() -> void:
 		img.save_png(cikti.path_join(ad + ".png"))
 		yazilan += 1
 		print(ad, ": hazır")
+	yazilan += _ulkeleri_isle(ham, cikti)
 	print("CIZIM ISLE TAMAM: %d resim → %s" % [yazilan, cikti])
 	quit()
 
@@ -292,3 +294,78 @@ func _kirp_kare(hucre: Image) -> Image:
 	kare.fill(Color(0, 0, 0, 0))
 	kare.blit_rect(parca, Rect2i(Vector2i.ZERO, alan.size), Vector2i((kenar - alan.size.x) / 2, (kenar - alan.size.y) / 2))
 	return kare
+
+
+
+# --- Ülke klasörleri: assets/ham/<ülke>/ ----------------------------------------
+# malzemeler.png  : o ülkenin YENİ malzemeleri (data/malzemeler.json sırasıyla), ızgara
+# yemekler.png    : o ülkenin yemekleri (data/ulkeler.json sırasıyla), ızgara
+# usta.png        : ülkenin şefi (tek)        → usta_<ülke>.png
+# arka_plan.png   : restoran iç mekânı (tek)  → arka_plan_<ülke>.png
+# harita.png      : haritadaki ülke bölgesi   → harita_<ülke>.png
+# Izgara boyu izgara_boyu() ile hesaplanır; docs/ULKE_GORSEL_REHBERI.md aynı kuralla yazılır.
+
+## n parça için [sütun, satır].
+static func izgara_boyu(n: int) -> Vector2i:
+	if n <= 4:
+		return Vector2i(n, 1)
+	if n <= 6:
+		return Vector2i(3, 2)
+	if n <= 8:
+		return Vector2i(4, 2)
+	if n <= 9:
+		return Vector2i(3, 3)
+	return Vector2i(4, ceili(n / 4.0))
+
+
+func _ulkeleri_isle(ham: String, cikti: String) -> int:
+	var veri := Veri.yukle()
+	var yazilan := 0
+	for u: Dictionary in veri.ulkeler:
+		var klasor := ham.path_join(str(u.id))
+		if not DirAccess.dir_exists_absolute(klasor):
+			continue
+		var yeni_malzeme := []
+		for m: Dictionary in veri.malzemeler:
+			if m.get("ulke", "") == u.id and u.id != "turkiye":
+				yeni_malzeme.append(str(m.id))
+		var izgaralar := {"malzemeler": yeni_malzeme, "yemekler": (u.yemekler as Array).duplicate()}
+		for ad: String in izgaralar:
+			var yol := klasor.path_join(ad + ".png")
+			var kimlikler: Array = izgaralar[ad]
+			if kimlikler.is_empty() or not FileAccess.file_exists(yol):
+				continue
+			var img := _yukle(yol)
+			_arka_plani_sil(img)
+			var boy := izgara_boyu(kimlikler.size())
+			var hucreler := _hucrelere_ayir(img, boy.x, boy.y)
+			for i in kimlikler.size():
+				if not hucreler.has(i):
+					print("  boş hücre: ", kimlikler[i])
+					continue
+				var kare := _kirp_kare(hucreler[i])
+				if kare == null:
+					continue
+				kare.resize(SIMGE_BOYU, SIMGE_BOYU, Image.INTERPOLATE_LANCZOS)
+				kare.save_png(cikti.path_join(str(kimlikler[i]) + ".png"))
+				yazilan += 1
+			print(u.id, "/", ad, ": kesildi")
+		for tek: Array in [["usta", true, 512], ["arka_plan", false, 1920], ["harita", false, 2400]]:
+			var yol := klasor.path_join(str(tek[0]) + ".png")
+			if not FileAccess.file_exists(yol):
+				continue
+			var img := _yukle(yol)
+			if tek[1]:
+				_arka_plani_sil(img)
+				var kare := _kirp_kare(img)
+				if kare:
+					img = kare
+					img.resize(SIMGE_BOYU, SIMGE_BOYU, Image.INTERPOLATE_LANCZOS)
+			else:
+				var oran := float(tek[2]) / maxi(img.get_width(), img.get_height())
+				if oran < 1.0:
+					img.resize(int(img.get_width() * oran), int(img.get_height() * oran), Image.INTERPOLATE_LANCZOS)
+			img.save_png(cikti.path_join("%s_%s.png" % [tek[0], u.id]))
+			yazilan += 1
+			print(u.id, "/", tek[0], ": hazır")
+	return yazilan

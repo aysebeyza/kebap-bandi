@@ -73,6 +73,17 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 - Otomatik oyuncu bağları bilir; bağlı bölümlerin hepsi çözülebilir (test). Rastgele dokunan oyuncunun kazanma oranı 15. bölümde %6, 21. bölümden sonra %0.
 - *Onay bekleyen varsayılan:* x2 hız 100 altın, 30 dakika (`ekonomi.hizlandirma`); üst üste alınırsa süre uzar. Hız açıkken düğme altın rengindedir ve yanında kalan süre yazar.
 
+## Dünya turu haritası
+
+- Veri: `data/ulkeler.json` (ülke, şehir, renk, bölüm sayısı, yemek listesi). Yemek ve malzemelerde `ulke` alanı. Kurallar `scripts/core/harita.gd`, ekran `scripts/ui/harita.gd`.
+- *Onay bekleyen varsayılan:* Sıra Türkiye → İtalya → Meksika → Hindistan; her ülke 15 bölüm (toplam 60). Yeni ülkelerde 8 yemek.
+- *Onay bekleyen varsayılan:* Yemek çeşidi her ülkede 7'den başlayıp ülkenin tüm yemeklerine çıkar; sipariş sayısı, karışıklık ve bağlar tüm tur boyunca artar. Yeni ülkenin ilk bölümlerinde karışıklık biraz düşük başlar.
+- Akış: Başlangıç → Harita → Bölüm → (kazanınca ödül) → Harita. Ülkenin son bölümü bitince haritada "<ülke> açıldı!" kutlaması çıkar.
+- Çizimi tamamlanmamış ülke (yemek ya da malzeme resmi eksik) haritada "Yakında" görünür ve oynanamaz. Şef (`usta_<ülke>`), restoran (`arka_plan_<ülke>`) ve harita bölgesi (`harita_<ülke>`) resimleri isteğe bağlıdır; yoksa Türkiye'ninki ya da kodla çizilen bölge kullanılır.
+- Kodla çizilen bölgeler: kıyı şeridi, ağaçlar, ülkenin simge yapısı (cami, kolezyum, basamaklı piramit, kubbeli saray) ve bayraklı ülke şeridi.
+- Ülke çizimlerinin komut metinleri: `docs/ULKE_GORSEL_REHBERI.md` (`python tools/ulke_rehberi.py` üretir).
+- Bölümlerin çözülebilir tohumu (`deneme`) `data/bolumler.json` içinde kayıtlıdır; oyun bölümü anında kurar. Bölüm verisi değişince `godot --headless --path . -s tools/bolum_hazirla.gd` çalıştırılır; testler her kayıtlı tohumun çözülebilir olduğunu doğrular.
+
 ## Henüz karar verilmeyenler (sonraki aşamalar)
 
 - Yıldızlar ve bahşiş (*varsayılan önerisi:* tezgâhın en yüksek doluluğuna göre 1–3 yıldız)

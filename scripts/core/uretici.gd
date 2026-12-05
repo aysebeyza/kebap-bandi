@@ -6,12 +6,24 @@ extends RefCounted
 const Veri = preload("res://scripts/core/veri.gd")
 const Bolum = preload("res://scripts/core/bolum.gd")
 const OtoOyuncu = preload("res://scripts/core/oto_oyuncu.gd")
+const Harita = preload("res://scripts/core/harita.gd")
 
 const EN_FAZLA_DENEME := 100
 
 
-## Çözülebilir bölüm döner; bulunamazsa boş sözlük.
+## Bölümü döner. Veride önceden bulunmuş çözülebilir deneme ("deneme") varsa onu doğrudan
+## kurar (telefonda bölüm anında açılsın); yoksa arar. Bulunamazsa boş sözlük.
+## Kayıtlı denemeleri tools/bolum_hazirla.gd yazar; testler hepsinin çözülebilir olduğunu doğrular.
 static func uret(param: Dictionary, veri: Dictionary) -> Dictionary:
+	if param.has("deneme"):
+		var sev := taslak(param, int(param.tohum) + int(param.deneme) * 7919, veri)
+		sev["deneme"] = int(param.deneme)
+		return sev
+	return ara(param, veri)
+
+
+## Otomatik oyuncunun kazanabildiği ilk denemeyi arar.
+static func ara(param: Dictionary, veri: Dictionary) -> Dictionary:
 	var tarifler := Veri.tarifler(veri)
 	for deneme in EN_FAZLA_DENEME:
 		var sev := taslak(param, int(param.tohum) + deneme * 7919, veri)
@@ -26,10 +38,9 @@ static func taslak(param: Dictionary, tohum: int, veri: Dictionary) -> Dictionar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum
 	var tarifler := Veri.tarifler(veri)
-	var turler := []
-	for y: Dictionary in veri.yemekler:
-		turler.append(str(y.id))
-	turler = turler.slice(0, int(param.yemek_cesidi))
+	# Bölümün ülkesinin yemeklerinden ilk "yemek_cesidi" tanesi.
+	var ulke := Harita.ulke_bul(veri, str(param.get("ulke", veri.ulkeler[0].id)))
+	var turler: Array = (ulke.yemekler as Array).slice(0, int(param.yemek_cesidi))
 
 	# Her çeşit sırayla gelsin: karıştırılmış torbadan çek, bitince yeniden doldur.
 	var siparisler := []

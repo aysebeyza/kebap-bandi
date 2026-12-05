@@ -43,6 +43,10 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 - Oyun (bant, mangal, müşteriler) normal hızda (x1) başlar.
 - Sağ üstteki "x1" düğmesinden altınla x2 hız alınır; 30 dakika sürer, sonra x1'e döner. Süre gerçek saatle işler.
 
+### Dünya turu haritası (sahibinin isteği)
+- Oyun bir dünya haritasında ülke ülke ilerler; her ülkenin kendi yemekleri vardır.
+- Bir ülkenin bölümleri bitince sıradaki ülke açılır. Haritada biten bölümler, sıradaki bölüm ve kilitli bölümler görünür; biten bölümler yeniden oynanabilir.
+
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi
 - Yıldız / ödül sistemi ve bölümler arası ilerleme (restoran süsleme?)

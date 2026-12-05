@@ -1,7 +1,7 @@
 extends RefCounted
 ## data/ altındaki JSON dosyalarını tek sözlükte toplar.
 
-const DOSYALAR := ["yemekler", "malzemeler", "denge", "bolumler"]
+const DOSYALAR := ["ulkeler", "yemekler", "malzemeler", "denge", "bolumler"]
 
 
 static func yukle() -> Dictionary:

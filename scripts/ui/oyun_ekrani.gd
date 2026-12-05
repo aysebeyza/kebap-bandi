@@ -9,9 +9,12 @@ const Ekonomi = preload("res://scripts/core/ekonomi.gd")
 const Uretici = preload("res://scripts/core/uretici.gd")
 const Cizim = preload("res://scripts/ui/cizim.gd")
 const OdulCubugu = preload("res://scripts/ui/odul_cubugu.gd")
+const Harita = preload("res://scripts/core/harita.gd")
 
 signal bolum_bitti(no: int, kazandi: bool)
 signal ana_menu_istendi
+## Kazanılan bölümün ödülü alındı: haritaya dönülür.
+signal haritaya_don(no: int)
 
 const TEN := [Color("f2c9a0"), Color("d9a073"), Color("a8714a"), Color("f6dcc4"), Color("8d5a3b")]
 const SAC := [Color("3b2416"), Color("7a3b1d"), Color("c9542a"), Color("1f1a17"), Color("d8a64a"), Color("5b3a29")]
@@ -78,6 +81,8 @@ var _panel_dugmeler: VBoxContainer
 var _panel_tur := ""
 var _cubuk = null
 var _kazanilan := 0
+## Bölümün ülkesi (restoran ve şef resimleri buna göre seçilir).
+var _ulke_id := "turkiye"
 ## İpucu / öğretici: vurgulanan sütun (-1 yok) ve kalan süre.
 var _ipucu_sutun := -1
 var _ipucu_sure := 0.0
@@ -107,6 +112,7 @@ func _ready() -> void:
 
 func baslat(no: int) -> void:
 	bolum_no = no
+	_ulke_id = str(Harita.ulke(veri, no).id)
 	var liste: Array = veri.bolumler
 	var p: Dictionary = (liste[mini(no, liste.size()) - 1] as Dictionary).duplicate()
 	if no > liste.size():
@@ -548,7 +554,10 @@ func _odulu_al(kat: int) -> void:
 	_panel_tur = ""
 	Oyun.altin_ekle(_kazanilan * kat)
 	Ses.cal("altin", 1.15)
-	baslat(bolum_no + 1)
+	if oto:
+		baslat(bolum_no + 1)
+	else:
+		haritaya_don.emit(bolum_no)
 
 
 func _reklamla_katla() -> void:
@@ -561,7 +570,7 @@ func _kayip_paneli() -> void:
 	_panel_tur = "kayip"
 	_panel_baslik.text = "Yandın!"
 	_panel_alt.text = "Bölüm %d — tekrar dene" % bolum_no
-	_dugmeler([["Tekrar", "yesil", baslat.bind(bolum_no)]])
+	_dugmeler([["Tekrar", "yesil", baslat.bind(bolum_no)], ["Harita", "gri", func(): ana_menu_istendi.emit()]])
 
 
 ## Otomatik oyuncu (duman testi): penceredeki ilk etkin düğmeye basar.
@@ -657,7 +666,7 @@ func _resim_alani(ts: Vector2, r: Rect2, kapla: bool = false) -> Rect2:
 
 
 func _arka_plan() -> void:
-	var arka := Cizim.doku("arka_plan")
+	var arka := _ulke_resmi("arka_plan")
 	if arka:
 		_resim(arka, Rect2(Vector2.ZERO, size), true)
 		return
@@ -734,11 +743,17 @@ func _usta() -> void:
 	var a := Vector2(_mutfak.end.x - 100, m.y + 20)
 	if Cizim.doku("bant") == null:
 		_kutu(Rect2(a + Vector2(-60, -20), Vector2(120, 90)), Color("3d8bd6"), 10, 4)
-	for k in 3:
-		Cizim.ciz(self, "ayran", a + Vector2(-36 + k * 36, -38 + (k % 2) * 30), 26.0)
-	# usta
+	if _ulke_id == "turkiye":
+		for k in 3:
+			Cizim.ciz(self, "ayran", a + Vector2(-36 + k * 36, -38 + (k % 2) * 30), 26.0)
+	# usta: ülkenin kendi şefi varsa o (kolsuz canlandırma), yoksa maşalı usta
 	var usta := Cizim.doku("usta")
-	if usta:
+	var ulke_sefi := Cizim.doku("usta_" + _ulke_id)
+	if ulke_sefi:
+		var r := _resim_alani(ulke_sefi.get_size(), Rect2(m.x - 150, _mutfak.position.y - 70, 300, m.y + 90 - _mutfak.position.y + 70))
+		var dy := sin(_zaman * 2.2) * 3.0 + _vurus_egrisi() * 10.0
+		draw_texture_rect(ulke_sefi, Rect2(r.position + Vector2(0, dy), r.size), false)
+	elif usta:
 		_usta_ciz(usta, Rect2(m.x - 150, _mutfak.position.y - 70, 300, m.y + 90 - _mutfak.position.y + 70))
 	else:
 		Cizim.kisi(self, m + Vector2(0, -60), 58, Color("f0c49a"), Color("2b1a10"), Color("fdfbf6"), false, true)
@@ -993,8 +1008,10 @@ func _canlandir(dt: float) -> void:
 		_vurus_t += dt
 		if not _vurus_kivilcim and _vurus_t >= VURUS_SURE * 0.4:
 			_vurus_kivilcim = true
-			if _usta_govde:
+			if _usta_govde and Cizim.doku("usta_" + _ulke_id) == null:
 				_kivilcim(_masa_ucu())
+			else:
+				_kivilcim(_mangal.get_center() + Vector2(0, -30))
 				Ses.cal("vurus", 1.0, -6.0)
 		if _vurus_t > VURUS_SURE:
 			_vurus_t = -1.0
@@ -1182,7 +1199,7 @@ func _durak_paneli() -> void:
 	_dugmeler([
 		["Devam et", "yesil", _devam_et],
 		["Bölümü baştan başlat", "sari", baslat.bind(bolum_no)],
-		["Ana menü", "gri", func(): ana_menu_istendi.emit()],
+		["Haritaya dön", "gri", func(): ana_menu_istendi.emit()],
 	])
 	_panel.show()
 
@@ -1330,3 +1347,9 @@ func _bag_ciz() -> void:
 ## Kenarları yumuşatılmış dolu daire (Godot'nun varsayılanı tırtıklı çizer).
 func _daire(m: Vector2, r: float, renk: Color) -> void:
 	draw_circle(m, r, renk, true, -1.0, true)
+
+
+## Ülkeye özel resim (ör. arka_plan_italya); yoksa genel olanı (arka_plan).
+func _ulke_resmi(ad: String) -> Texture2D:
+	var t := Cizim.doku(ad + "_" + _ulke_id)
+	return t if t else Cizim.doku(ad)

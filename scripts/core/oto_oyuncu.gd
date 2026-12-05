@@ -6,13 +6,25 @@ const TAMAMLAR := -1000
 const ISE_YARAMAZ := 500
 
 
-## Bölümü sonuna kadar oynar; kazanırsa true döner.
+## Bu kadar adım boyunca ne hamle ne servis olursa oyuncu takılmış sayılır.
+const TAKILMA := 300
+
+
+## Bölümü sonuna kadar oynar; kazanırsa true döner. Takılırsa (hamle yok, servis yok)
+## erken bırakır ki bölüm üretici boşuna beklemesin.
 static func oyna(b, en_fazla_adim: int = 20000) -> bool:
+	var son_ilerleme := 0
+	var son_servis: int = b.d.servis
 	while b.d.sonuc == "" and b.d.adim < en_fazla_adim:
 		var s := sec(b)
-		if s >= 0:
-			b.dokun(s)
+		if s >= 0 and b.dokun(s):
+			son_ilerleme = b.d.adim
 		b.adim_at()
+		if b.d.servis != son_servis:
+			son_servis = b.d.servis
+			son_ilerleme = b.d.adim
+		if b.d.adim - son_ilerleme > TAKILMA:
+			return false
 	return b.d.sonuc == "kazandi"
 
 

@@ -1,0 +1,6 @@
+[
+  {"id": "turkiye", "ad": "Türkiye", "sehir": "İstanbul", "renk": "c8102e", "zemin": "e9b872", "bolum_sayisi": 15, "yemekler": ["lahmacun", "adana", "doner", "ayran", "pide", "kofte", "corba", "iskender", "kunefe", "baklava"]},
+  {"id": "italya", "ad": "İtalya", "sehir": "Roma", "renk": "009246", "zemin": "a8c97a", "bolum_sayisi": 15, "yemekler": ["pizza", "spagetti", "lazanya", "risotto", "bruschetta", "tiramisu", "gelato", "carbonara"]},
+  {"id": "meksika", "ad": "Meksika", "sehir": "Meksiko", "renk": "006847", "zemin": "e8c27a", "bolum_sayisi": 15, "yemekler": ["taco", "burrito", "quesadilla", "guakamole", "enchilada", "elote", "churros", "nachos"]},
+  {"id": "hindistan", "ad": "Hindistan", "sehir": "Delhi", "renk": "ff9933", "zemin": "e8a96a", "bolum_sayisi": 15, "yemekler": ["tavuk_kori", "naan", "samosa", "biryani", "mango_lassi", "dal", "tandir_tavuk", "gulab_camun"]}
+]
