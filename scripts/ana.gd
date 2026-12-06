@@ -1,5 +1,6 @@
 extends Node
-## Ana sahne. Akış: başlangıç → (şef kitabı açılışı) → dünya haritası → ülke bölüm
+## Ana sahne. Akış: başlangıç (Oyna → seçili ülkenin sıradaki bölümü; Harita →
+## şef kitabı açılışı) → dünya haritası → ülke bölüm
 ## haritası → oyun → ülke haritası; ülke bitince dünya haritasında uçak sıradakine uçar.
 ## Geliştirici argümanları verilirse (bölüm, oto, panel) doğrudan oyun açılır.
 ## Geliştirici argümanları (`--` sonrasında):
@@ -7,6 +8,7 @@ extends Node
 ##   --kitap                 şef kitabı açılış animasyonunu aç
 ##   --dunya[=<ülke sırası>]   dünya haritasını aç (sayı verilirse o ülkeden sıradakine uçuşla)
 ##   --harita[=<ülke sırası>]  ülkenin bölüm haritasını aç (verilmezse şu anki ülke)
+##   --ulke=<sıra>           (--menu ile) başlangıçta bu ülke seçili gelsin
 ##   --ilerleme=<n>          (deneme) ulaşılan bölümü n say; kayda yazılmaz, --kayitsiz ile kullan
 ##   --x2                    10 dakikalık hızlandırmayla başlar (deneme)
 ##   --kayitsiz              oyuncunun kaydını okumaz/yazmaz
@@ -72,16 +74,16 @@ func _temizle() -> void:
 func _menuyu_ac() -> void:
 	_temizle()
 	var menu := Baslangic.new()
+	if _arg.has("ulke"):
+		menu.ilk_ulke = int(_arg.ulke)
 	add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu.oyna_istendi.connect(func():
-		if _arg.has("oto"):
-			_oyunu_ac.call_deferred(Oyun.bolum)
-		else:
-			_kitabi_ac.call_deferred())
+	menu.bolum_secildi.connect(func(no: int): _oyunu_ac.call_deferred(no))
+	menu.harita_istendi.connect(func(): _kitabi_ac.call_deferred())
+	menu.ulke_haritasi_istendi.connect(func(sira: int): _haritayi_ac.call_deferred(sira))
 	if _arg.has("oto"):
 		# duman testi: menüden "Oyna"ya basılmış gibi devam et
-		get_tree().create_timer(0.5).timeout.connect(func(): menu.oyna_istendi.emit())
+		get_tree().create_timer(0.5).timeout.connect(func(): menu.bolum_secildi.emit(Oyun.bolum))
 
 
 func _simdiki_ulke() -> int:

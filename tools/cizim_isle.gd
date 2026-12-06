@@ -627,6 +627,8 @@ const DUNYA := {
 	"kitap_acik": [true, 1600],    # açık kitap, yukarıdan
 	"ucak": [true, 400],           # uçak, yukarıdan, burnu yukarı
 	"kapak_tabak": [true, 400],    # gümüş servis kapağı (kilitli ülke)
+	"harita_simge": [true, 400],   # menüdeki harita düğmesi
+	"hediye": [true, 300],         # ülke ilerleme hediyesi
 }
 
 

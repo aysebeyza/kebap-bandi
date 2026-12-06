@@ -48,6 +48,8 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 - Bir ülkenin bölümleri bitince sıradaki ülke açılır. Haritada biten bölümler, sıradaki bölüm ve kilitli bölümler görünür; biten bölümler yeniden oynanabilir.
 - Oyuncu dünyayı gezen bir şeftir: haritaya girerken şefin tarif kitabı açılır, sayfaları çevrilir ve dünya haritası kitaptan ekrana gelir.
 - Dünya haritasında ülkeler konum iğnesi yerine kendi yemekleriyle işaretlenir; şefin uçağı ülkeden ülkeye rota üzerinde adım adım uçar. Ülkeye dokununca o ülkenin bölüm haritası açılır.
+- Ana menüde harita simgesi olur; oradan harita görülür, önceki ve sonraki ülkelere gidilir, seçilen ülkenin bölümlerine devam edilir. Menü mevcut tasarımdan çok sapmaz.
+- İleride her ülkede bölümler ilerledikçe farklı hediyeler verilir.
 
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi
