@@ -159,7 +159,7 @@ func _dokun(p: Vector2) -> void:
 		return
 	for no in range(_ilk(), _son() + 1):
 		var t := _tas_konumu(no) - Vector2(0, _kaydirma)
-		if t.distance_to(p) < 60.0 or _menu_simge_yeri(no).distance_to(p) < 44.0:
+		if t.distance_to(p) < 60.0 or _menu_simge_yeri(no).distance_to(p) < 50.0:
 			_menu_ac(no)
 			return
 
@@ -494,7 +494,7 @@ func _isaretler_ciz() -> void:
 		if p.y < -200 or p.y > size.y + 160:
 			continue
 		var yan := _yan(no)
-		menu_simgesi_ciz(self, _menu_simge_yeri(no), 64.0, no > ulasilan)
+		menu_simgesi_ciz(self, _menu_simge_yeri(no), 76.0, no > ulasilan)
 		var yeni := Harita.yeni_yemekler(veri, ulke, no)
 		var x := 0.95
 		if not yeni.is_empty():

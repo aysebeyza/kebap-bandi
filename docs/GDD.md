@@ -69,7 +69,7 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 - **Duraklatma:** oyunda sol üstteki "Bölüm N" etiketine dokununca: Devam et, Bölümü baştan başlat, Ana menü.
 - **Bölüm menüsü:** ülke haritasında her taşın yanında menü simgesi; taşa ya da simgeye dokununca o bölümün yemekleri ve her yemeğin malzemeleri (simge ve adıyla) açılır, yeni yemekte "YENİ" etiketi. Sıradaki bölümün menüsünde "Oyna" düğmesi var. Oyunda altın göstergesinin altındaki "Menü" düğmesi aynı pencereyi açar ve oyunu durdurur. Ekran: `scripts/ui/menu_penceresi.gd`.
 - Biten bölümler yeniden oynanmaz (sahibinin isteği); haritada biten taşa dokununca yalnızca menüsü görünür.
-- *Onay bekleyen varsayılan:* Menü simgesi şimdilik kodla çizilir (Gemini sınırı doldu); ileride `assets/ham/dunya/menu_simge` resmi gelirse o kullanılır.
+- Menü simgesi Gemini ile çizildi (`assets/ham/dunya/menu_simge.jpg`); resim yoksa kod çizimine düşer.
 
 ## Bağlı malzemeler ve hız
 
