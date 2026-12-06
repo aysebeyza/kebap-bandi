@@ -36,5 +36,30 @@
       "sure_dk": 30,
       "carpan": 2
     }
+  },
+  "bolum_egrisi": {
+    "_aciklama": "Ülke içi bölüm n için zorluk d = n + ülke sırası * ulke_kaymasi - menü başı dinlenmesi. Bölümler menülere (menu_boyu bölüm) ayrılır; menüler sırayla, sonra 'Şefin karışık menüsü' gelir ve döngü sürer.",
+    "menu_boyu": 10,
+    "ulke_kaymasi": 6,
+    "dinlenme": 3,
+    "yemek_ilk": 3,
+    "yemek_artis": 3,
+    "yemek_en_fazla": 8,
+    "karisik_yemek_ilk": 5,
+    "siparis_ilk": 7,
+    "siparis_artis": 0.3,
+    "siparis_en_fazla": 20,
+    "adet3_bolum": 7,
+    "adet4_bolum": 26,
+    "karisiklik_ilk": 0.4,
+    "karisiklik_artis": 0.08,
+    "karisiklik_en_fazla": 3.6,
+    "bag_bas": 8,
+    "bag_artis": 0.25,
+    "bag_en_fazla": 8,
+    "uclu_bas": 20,
+    "uclu_oran": 0.35,
+    "tezgah": 7,
+    "hazir_bolum": 150
   }
 }

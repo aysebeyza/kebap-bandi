@@ -16,8 +16,6 @@ signal harita_istendi
 signal ulke_haritasi_istendi(sira: int)
 
 const KAHVE := Color("5a3a22")
-## İlerleme çubuğundaki hediye noktaları (ülke içi bölüm sayısı). Hediyeler ileride verilecek.
-const HEDIYELER := [5, 10, 15]
 
 ## Açılışta seçili ülke (-1: oyuncunun şu anki ülkesi).
 var ilk_ulke := -1
@@ -46,7 +44,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_hazir = HaritaEkrani.hazir_ulke_sayisi(veri)
-	_secili = Harita.ulke_sirasi(veri, _ulasilan())
+	_secili = Harita.simdiki_ulke(veri, Oyun.ilerleme, _hazir)
 	if ilk_ulke >= 0:
 		_secili = clampi(ilk_ulke, 0, veri.ulkeler.size() - 1)
 	if OS.has_feature("mobile"):
@@ -67,18 +65,23 @@ func _process(delta: float) -> void:
 
 # --- Durum ---------------------------------------------------------------------------
 
+## Seçili ülkede ulaşılan bölüm (0: kapalı).
 func _ulasilan() -> int:
-	return Harita.oynanabilir_son(veri, Oyun.bolum, _hazir)
+	return Harita.ulasilan(veri, Oyun.ilerleme, _secili, _hazir)
 
 
-## Seçili ülkenin durumu: "devam", "tamam", "kilitli" ya da "yakinda".
+## Çubuktaki hediye noktaları: her menünün ortası ve sonu (menü içi bölüm). İçerik ileride.
+func _hediyeler() -> Array:
+	var boy := Harita.menu_boyu(veri)
+	return [boy / 2, boy]
+
+
+## Seçili ülkenin durumu: "devam", "kilitli" ya da "yakinda".
 func _durum(i: int) -> String:
 	if i >= _hazir:
 		return "yakinda"
-	if not Harita.ulke_acik(veri, i, _ulasilan()):
+	if not Harita.ulke_acik(veri, Oyun.ilerleme, i, _hazir):
 		return "kilitli"
-	if Harita.ulke_ilerleme(veri, i, _ulasilan()) >= int(veri.ulkeler[i].bolum_sayisi):
-		return "tamam"
 	return "devam"
 
 
@@ -97,7 +100,7 @@ func _ayar_alani() -> Rect2:
 
 
 func _kart_alani() -> Rect2:
-	return Rect2(size.x * 0.5 - 410, size.y - 736, 820, 200)
+	return Rect2(size.x * 0.5 - 410, size.y - 770, 820, 234)
 
 
 func _ok_alani(sag: bool) -> Rect2:
@@ -108,12 +111,12 @@ func _ok_alani(sag: bool) -> Rect2:
 
 func _cubuk_alani() -> Rect2:
 	var k := _kart_alani()
-	return Rect2(k.get_center().x - 180, k.position.y + 128, 440, 34)
+	return Rect2(k.get_center().x - 180, k.position.y + 166, 440, 34)
 
 
 func _hediye_konumu(esik: int) -> Vector2:
 	var c := _cubuk_alani()
-	var t := float(esik) / float(veri.ulkeler[_secili].bolum_sayisi)
+	var t := float(esik) / float(Harita.menu_boyu(veri))
 	return Vector2(c.position.x + c.size.x * t, c.get_center().y - 4)
 
 
@@ -146,7 +149,7 @@ func _gui_input(event: InputEvent) -> void:
 			Ses.cal("dugme")
 			_bildir("Ülke hediyeleri yakında geliyor!")
 		"kart":
-			if _durum(_secili) in ["devam", "tamam"]:
+			if _durum(_secili) == "devam":
 				Ses.cal("dugme")
 				ulke_haritasi_istendi.emit(_secili)
 			else:
@@ -164,8 +167,8 @@ func _isabet(p: Vector2) -> String:
 		return "sol"
 	if _ok_alani(true).has_point(p):
 		return "sag"
-	for esik: int in HEDIYELER:
-		if _hediye_konumu(esik).distance_to(p) < 40.0:
+	for esik: int in _hediyeler():
+		if _durum(_secili) == "devam" and _hediye_konumu(esik).distance_to(p) < 40.0:
 			return "hediye"
 	if _kart_alani().has_point(p):
 		return "kart"
@@ -176,10 +179,7 @@ func _oyna() -> void:
 	match _durum(_secili):
 		"devam":
 			Ses.cal("dugme")
-			bolum_secildi.emit(_ulasilan())
-		"tamam":
-			Ses.cal("dugme")
-			ulke_haritasi_istendi.emit(_secili)
+			bolum_secildi.emit(Harita.kimlik(_secili, _ulasilan()))
 		_:
 			_kilitli_uyari()
 
@@ -189,7 +189,24 @@ func _kilitli_uyari() -> void:
 	if _durum(_secili) == "yakinda":
 		_bildir("%s yakında geliyor!" % veri.ulkeler[_secili].ad)
 	else:
-		_bildir("Önce %s turunu bitir" % veri.ulkeler[maxi(0, _secili - 1)].ad)
+		_bildir(_kilit_metni())
+
+
+## Özel adın yönelme hâli: İtalya'ya, Hindistan'a, Mısır'a.
+static func _yonelme(ad: String) -> String:
+	var unlu := "aeıioöuüAEIİOÖUÜ"
+	var son := ""
+	for k in range(ad.length() - 1, -1, -1):
+		if unlu.contains(ad[k]):
+			son = ad[k].to_lower()
+			break
+	var ek := "e" if son in ["e", "i", "ö", "ü"] else "a"
+	return ad + "'" + ("y" if unlu.contains(ad[ad.length() - 1]) else "") + ek
+
+
+func _kilit_metni() -> String:
+	var onceki := maxi(0, _secili - 1)
+	return "Açılması için: %s %d. bölüm" % [veri.ulkeler[onceki].ad, Harita.acilis(veri, onceki)]
 
 
 func _ulke_degistir(yon: int) -> void:
@@ -335,7 +352,7 @@ func _draw() -> void:
 	# seçili ülkenin şefi ve yemekleri; ülke değişince yandan kayarak gelir
 	var kay := -_yon * 160.0 * (_degisim / 0.3)
 	var solgun := Color(1, 1, 1, 1.0 - _degisim / 0.3 * 0.7)
-	var uy := size.y - 736 - 330
+	var uy := size.y - 770 - 300
 	var usta := _ulke_resmi("usta")
 	if usta:
 		var us := usta.get_size()
@@ -348,7 +365,12 @@ func _draw() -> void:
 	_kutu(Rect2(tz.position + Vector2(0, 18), tz.size), Color("7a4520"), 26)
 	_kutu(tz, Color("b9783f"), 26)
 	_kutu(Rect2(tz.position + Vector2(14, 10), Vector2(tz.size.x - 28, 12)), Color("d9a066"), 6)
-	var yemekler: Array = (u.yemekler as Array).slice(0, 6)
+	# o anki menünün yemekleri (6'ya ülkenin diğer yemekleriyle tamamlanır)
+	var yemekler: Array = []
+	var ul := maxi(1, _ulasilan())
+	for y in (Harita.menu(veri, _secili, ul).yemekler as Array) + (u.yemekler as Array):
+		if not yemekler.has(y) and yemekler.size() < 6:
+			yemekler.append(y)
 	for i in yemekler.size():
 		var sol := i < 3
 		var sira := i % 3
@@ -367,7 +389,7 @@ func _draw() -> void:
 
 func _kart_ciz(u: Dictionary, durum: String) -> void:
 	var k := _kart_alani()
-	var acik := durum in ["devam", "tamam"]
+	var acik := durum == "devam"
 	var renk := Color(str(u.renk)).darkened(0.15) if acik else Color("6e6255")
 	_kutu(Rect2(k.position + Vector2(0, 10), k.size), Color(0.2, 0.1, 0.03, 0.4), 50)
 	_kutu(k, renk, 50, 7, Color("fff3dc"))
@@ -383,7 +405,7 @@ func _kart_ciz(u: Dictionary, durum: String) -> void:
 			KAHVE if var_mi else Color(0.35, 0.23, 0.13, 0.4), 9, true)
 	# bayrak ve ad
 	var kay := -_yon * 40.0 * (_degisim / 0.3)
-	var ust := Vector2(k.get_center().x + kay, k.position.y + 62)
+	var ust := Vector2(k.get_center().x + kay, k.position.y + 58)
 	var ad_olcu := _font.get_string_size(str(u.ad), HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x
 	var bayrak := Rect2(Vector2(ust.x - (ad_olcu + 100) * 0.5, ust.y - 30), Vector2(84, 56))
 	HaritaEkrani.bayrak_ciz(self, str(u.id), bayrak)
@@ -391,8 +413,15 @@ func _kart_ciz(u: Dictionary, durum: String) -> void:
 	# ilerleme çubuğu ya da kilit
 	var c := _cubuk_alani()
 	if acik:
-		var toplam := int(u.bolum_sayisi)
-		var ilerleme := Harita.ulke_ilerleme(veri, _secili, _ulasilan())
+		# o anki menü ve menü içindeki ilerleme
+		var ul := _ulasilan()
+		var toplam := Harita.menu_boyu(veri)
+		var ilerleme := int(Harita.menu_yeri(veri, _secili, ul).yer)
+		var satir := "%s menüsü" % Harita.menu(veri, _secili, ul).ad
+		var kalan := Harita.acilis(veri, _secili) - (ul - 1)
+		if kalan > 0 and _secili < veri.ulkeler.size() - 1:
+			satir += "  ·  %s %d bölüm" % [_yonelme(str(veri.ulkeler[_secili + 1].ad)), kalan]
+		_yazi(Vector2(k.get_center().x + kay, k.position.y + 112), satir, 28, Color("fff3dc"), 5, Color(0.2, 0.08, 0.03, 0.6))
 		_kutu(c, Color(0.15, 0.08, 0.03, 0.55), 17)
 		var dolu := c.size.x * float(ilerleme) / float(toplam)
 		if dolu > 0.0:
@@ -400,7 +429,7 @@ func _kart_ciz(u: Dictionary, durum: String) -> void:
 			_kutu(Rect2(c.position + Vector2(8, 5), Vector2(maxf(dolu - 16, 10.0), 8)), Color(1, 1, 1, 0.45), 4)
 		_yazi(Vector2(c.position.x - 62, c.get_center().y), "%d/%d" % [ilerleme, toplam], 30, Color.WHITE, 5, Color(0.2, 0.08, 0.03))
 		var hediye := Cizim.doku("hediye")
-		for esik: int in HEDIYELER:
+		for esik: int in _hediyeler():
 			var p := _hediye_konumu(esik)
 			var ulasti := ilerleme >= esik
 			var zip := absf(sin(_zaman * 3.0 + esik)) * 6.0 if ulasti else 0.0
@@ -411,7 +440,7 @@ func _kart_ciz(u: Dictionary, durum: String) -> void:
 			else:
 				_kutu(Rect2(p - Vector2(22, 26 + zip), Vector2(44, 44)), Color("f6c33b") if ulasti else Color("9a8f84"), 8)
 	else:
-		var metin := "Yakında" if durum == "yakinda" else "Önce %s turunu bitir" % veri.ulkeler[maxi(0, _secili - 1)].ad
+		var metin := "Yakında" if durum == "yakinda" else _kilit_metni()
 		var mg := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
 		var bas := c.get_center().x - (mg + 70) * 0.5
 		_kilit(Vector2(bas + 26, c.get_center().y), 1.0)
@@ -442,7 +471,7 @@ func _alt_dugmeler(durum: String) -> void:
 	# oyna
 	var r := _oyna_alani()
 	var ob := 6.0 if _basili == "oyna" else 0.0
-	var acik := durum in ["devam", "tamam"]
+	var acik := durum == "devam"
 	var renk := Color("4caf50") if acik else Color("8f877e")
 	var kenar := Color("2e6b31") if acik else Color("5e574f")
 	_kutu(Rect2(r.position + Vector2(0, 10), r.size), Color(0.2, 0.1, 0.03, 0.4), 44)
@@ -454,12 +483,9 @@ func _alt_dugmeler(durum: String) -> void:
 		"devam":
 			ust = "Oyna"
 			alt = "Bölüm %d" % _ulasilan()
-		"tamam":
-			ust = "Bölümler"
-			alt = "Tekrar oyna"
 		"kilitli":
 			ust = "Kilitli"
-			alt = "Önceki ülkeyi bitir"
+			alt = "Önceki ülkede ilerle"
 		_:
 			ust = "Yakında"
 			alt = "Hazırlanıyor"

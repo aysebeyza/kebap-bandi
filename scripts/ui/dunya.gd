@@ -103,12 +103,12 @@ func _isaret(i: int) -> Vector2:
 	return _yer(i) + Vector2(float(k[0]), float(k[1]))
 
 
-func _ulasilan() -> int:
-	return Harita.oynanabilir_son(veri, Oyun.bolum, _hazir)
+func _ulasilan(i: int) -> int:
+	return Harita.ulasilan(veri, Oyun.ilerleme, i, _hazir)
 
 
 func _simdiki() -> int:
-	return Harita.ulke_sirasi(veri, _ulasilan())
+	return Harita.simdiki_ulke(veri, Oyun.ilerleme, _hazir)
 
 
 ## Uçağın hangi ülkede durduğu (uçuş bitene dek kaynakta).
@@ -220,12 +220,11 @@ func _dokun(p: Vector2) -> void:
 		return
 	if _oyna_dugmesi().has_point(p):
 		Ses.cal("dugme")
-		bolum_secildi.emit(_ulasilan())
+		bolum_secildi.emit(Harita.kimlik(_simdiki(), maxi(1, _ulasilan(_simdiki()))))
 		return
-	var ulasilan := _ulasilan()
 	for i in veri.ulkeler.size():
 		if _isaret(i).distance_to(p) < ISARET_YARICAP + 24 or _serit_alani(i).has_point(p):
-			if i < _hazir and Harita.ulke_acik(veri, i, ulasilan):
+			if Harita.ulke_acik(veri, Oyun.ilerleme, i, _hazir):
 				Ses.cal("dugme")
 				ulke_secildi.emit(i)
 			else:
@@ -378,13 +377,11 @@ func _kesikli(noktalar: PackedVector2Array, renk: Color, kalinlik: float) -> voi
 
 func _isaret_ciz(i: int) -> void:
 	var u: Dictionary = veri.ulkeler[i]
-	var ulasilan := _ulasilan()
-	var acik := Harita.ulke_acik(veri, i, ulasilan) and i < _hazir
+	var acik := Harita.ulke_acik(veri, Oyun.ilerleme, i, _hazir)
 	var yeni := ucus_kaynak >= 0 and i == ucus_kaynak + 1
 	var kapali := not acik or (yeni and _varis < 0.0)
-	var ilerleme := Harita.ulke_ilerleme(veri, i, ulasilan)
-	var tam := ilerleme >= int(u.bolum_sayisi)
-	var simdiki := i == _simdiki() and acik and not tam
+	var tam: bool = Harita.acilis_tamam(veri, Oyun.ilerleme, i, _hazir) and i < veri.ulkeler.size() - 1
+	var simdiki: bool = i == _simdiki() and acik and not tam
 	var titre: float = sin(_zaman * 50.0) * 8.0 * _salla.get(i, 0.0) / 0.4
 	var m := _isaret(i) + Vector2(titre, 0)
 	if simdiki and not _ucuyor():
@@ -435,7 +432,7 @@ func _isaret_ciz(i: int) -> void:
 	_kutu(s, Color(str(u.renk)).darkened(0.1) if acik else Color("7a6e62"), 22, 4, Color("fff3dc"))
 	_bayrak(str(u.id), Rect2(s.position + Vector2(14, 14), Vector2(54, 36)))
 	_yazi(Vector2(s.get_center().x + 30, s.position.y + 28), str(u.ad), 34, Color.WHITE, 6, Color(0.2, 0.08, 0.03))
-	var alt := "%d/%d" % [ilerleme, int(u.bolum_sayisi)] if acik else ("Yakında" if i >= _hazir else "Kilitli")
+	var alt := "Bölüm %d" % _ulasilan(i) if acik else ("Yakında" if i >= _hazir else "Kilitli")
 	_yazi(Vector2(s.get_center().x + 30, s.position.y + 60), alt, 24, Color("fff3dc"))
 
 
@@ -509,8 +506,9 @@ func _oyna_ciz() -> void:
 	if _ucuyor():
 		return
 	var r := _oyna_dugmesi()
-	var no := _ulasilan()
-	var u: Dictionary = Harita.ulke(veri, no)
+	var sira := _simdiki()
+	var no := maxi(1, _ulasilan(sira))
+	var u: Dictionary = veri.ulkeler[sira]
 	_kutu(Rect2(r.position + Vector2(0, 8), r.size), Color(0.2, 0.1, 0.03, 0.4), 48)
 	_kutu(r, Color("4caf50"), 48, 7, Color("2e6b31"))
 	_yazi(r.get_center() + Vector2(0, -20), "Oyna", 62, Color.WHITE, 8, Color("1e4d21"))

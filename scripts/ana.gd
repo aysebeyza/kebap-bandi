@@ -8,11 +8,11 @@ extends Node
 ##   --kitap                 şef kitabı açılış animasyonunu aç
 ##   --dunya[=<ülke sırası>]   dünya haritasını aç (sayı verilirse o ülkeden sıradakine uçuşla)
 ##   --harita[=<ülke sırası>]  ülkenin bölüm haritasını aç (verilmezse şu anki ülke)
-##   --ulke=<sıra>           (--menu ile) başlangıçta bu ülke seçili gelsin
-##   --ilerleme=<n>          (deneme) ulaşılan bölümü n say; kayda yazılmaz, --kayitsiz ile kullan
+##   --ulke=<sıra>           menüde seçili ülke / --bolum ve --oto için ülke
+##   --ilerleme=<n | ülke:n,...>  (deneme) ilerlemeyi ayarla (sayı: eski tek sıralı bölüm); --kayitsiz ile
 ##   --x2                    10 dakikalık hızlandırmayla başlar (deneme)
 ##   --kayitsiz              oyuncunun kaydını okumaz/yazmaz
-##   --bolum=<n>             bu bölümden başlar
+##   --bolum=<n>             (--ulke=<sıra> ile) o ülkenin bu bölümünden başlar
 ##   --oto                   otomatik oyuncu dokunur
 ##   --hiz=<x>               zaman çarpanı
 ##   --duman=<n>             (--oto ile) n bölüm bitince "DUMAN TAMAM" yazıp çıkar
@@ -29,6 +29,8 @@ const Harita = preload("res://scripts/core/harita.gd")
 const Veri = preload("res://scripts/core/veri.gd")
 
 var _biten := 0
+## Son kazanılan bölüm yeni bir ülke açtı mı (dünya haritasında uçuş için).
+var _yeni_ulke := false
 var _arg := {}
 var _ekran: Control
 
@@ -37,7 +39,7 @@ func _ready() -> void:
 	var arg := _argumanlar()
 	_arg = arg
 	if arg.has("ilerleme"):
-		Oyun.bolum = int(arg.ilerleme)
+		Oyun.ilerleme = _ilerleme_oku(str(arg.ilerleme))
 	if arg.has("x2"):
 		Oyun.durum["hiz_bitis"] = Time.get_unix_time_from_system() + 600.0
 	var dogrudan := (arg.has("bolum") or arg.has("oto") or arg.has("panel")) and not arg.has("menu")
@@ -48,7 +50,9 @@ func _ready() -> void:
 	elif arg.has("harita"):
 		_haritayi_ac(int(arg.harita) if str(arg.harita) != "" else _simdiki_ulke())
 	elif dogrudan:
-		_oyunu_ac(int(arg.get("bolum", str(Oyun.bolum))))
+		var sira := int(arg.get("ulke", str(_simdiki_ulke())))
+		var no := int(arg.bolum) if arg.has("bolum") else maxi(1, Harita.ulasilan(Veri.yukle(), Oyun.ilerleme, sira, 99))
+		_oyunu_ac(Harita.kimlik(sira, no))
 	else:
 		_menuyu_ac()
 	Ses.muzik_baslat()
@@ -83,12 +87,26 @@ func _menuyu_ac() -> void:
 	menu.ulke_haritasi_istendi.connect(func(sira: int): _haritayi_ac.call_deferred(sira))
 	if _arg.has("oto"):
 		# duman testi: menüden "Oyna"ya basılmış gibi devam et
-		get_tree().create_timer(0.5).timeout.connect(func(): menu.bolum_secildi.emit(Oyun.bolum))
+		var sira := _simdiki_ulke()
+		var k := Harita.kimlik(sira, maxi(1, Harita.ulasilan(Veri.yukle(), Oyun.ilerleme, sira, 99)))
+		get_tree().create_timer(0.5).timeout.connect(func(): menu.bolum_secildi.emit(k))
 
 
 func _simdiki_ulke() -> int:
 	var veri := Veri.yukle()
-	return Harita.ulke_sirasi(veri, mini(Oyun.bolum, Harita.toplam_bolum(veri)))
+	return Harita.simdiki_ulke(veri, Oyun.ilerleme, HaritaEkrani.hazir_ulke_sayisi(veri))
+
+
+## "--ilerleme=22" (eski tek sıralı bölüm) ya da "--ilerleme=turkiye:30,italya:4".
+func _ilerleme_oku(metin: String) -> Dictionary:
+	if metin.is_valid_int():
+		return Harita.eski_kayittan(Veri.yukle(), int(metin))
+	var sonuc := {}
+	for parca in metin.split(","):
+		var kv := parca.split(":")
+		if kv.size() == 2:
+			sonuc[kv[0]] = int(kv[1])
+	return sonuc
 
 
 func _kitabi_ac() -> void:
@@ -130,21 +148,22 @@ func _oyunu_ac(no: int) -> void:
 	ekran.hiz = float(_arg.get("hiz", "1"))
 	ekran.bolum_bitti.connect(_bolum_bitti.bind(int(_arg.get("duman", "0"))))
 	var veri := Veri.yukle()
-	ekran.ana_menu_istendi.connect(func(): _haritayi_ac.call_deferred(Harita.ulke_sirasi(veri, no)))
+	ekran.ana_menu_istendi.connect(func(): _haritayi_ac.call_deferred(Harita.kimlik_ulke(no)))
 	ekran.haritaya_don.connect(func(bitti_no: int):
-		# Ülkenin son bölümü az önce kazanıldıysa dünya haritasında uçak sıradaki ülkeye uçar.
-		if Harita.ulke_bitiriyor(veri, bitti_no) and Oyun.bolum == bitti_no + 1:
-			_dunyayi_ac.call_deferred(Harita.ulke_sirasi(veri, bitti_no))
+		# Bu kazanç yeni bir ülke açtıysa dünya haritasında uçak sıradaki ülkeye uçar.
+		if _yeni_ulke:
+			_yeni_ulke = false
+			_dunyayi_ac.call_deferred(Harita.kimlik_ulke(bitti_no))
 		else:
-			_haritayi_ac.call_deferred(Harita.ulke_sirasi(veri, bitti_no)))
+			_haritayi_ac.call_deferred(Harita.kimlik_ulke(bitti_no)))
 	ekran.baslat(no)
 	_ekran = ekran
 
 
 func _bolum_bitti(no: int, kazandi: bool, duman: int) -> void:
-	print("Bölüm %d: %s" % [no, "kazanıldı" if kazandi else "kaybedildi"])
-	if kazandi and no + 1 > Oyun.bolum:
-		Oyun.bolum = no + 1
+	print("Bölüm %d/%d: %s" % [Harita.kimlik_ulke(no), Harita.kimlik_no(no), "kazanıldı" if kazandi else "kaybedildi"])
+	if kazandi:
+		_yeni_ulke = Harita.ilerle(Veri.yukle(), Oyun.ilerleme, no)
 		Oyun.kaydet()
 	_biten += 1
 	if duman > 0 and _biten >= duman:

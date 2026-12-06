@@ -1,7 +1,8 @@
 extends RefCounted
-## Bölüm üretici: data/bolumler.json içindeki parametrelerden siparişleri ve malzeme
-## sütunlarını üretir. Aynı tohum her zaman aynı bölümü verir. Üretilen bölüm
-## otomatik oyuncuyla denenir; kazanılamazsa bir sonraki tohum denenir.
+## Bölüm üretici. Ülke içi bölüm numarasından parametreleri hesaplar (data/denge.json →
+## bolum_egrisi, ülkenin menüleri), sonra siparişleri ve malzeme sütunlarını üretir.
+## Aynı tohum her zaman aynı bölümü verir. Üretilen bölüm otomatik oyuncuyla denenir;
+## kazanılamazsa bir sonraki tohum denenir.
 
 const Veri = preload("res://scripts/core/veri.gd")
 const Bolum = preload("res://scripts/core/bolum.gd")
@@ -9,6 +10,47 @@ const OtoOyuncu = preload("res://scripts/core/oto_oyuncu.gd")
 const Harita = preload("res://scripts/core/harita.gd")
 
 const EN_FAZLA_DENEME := 100
+const GEVSEME := 20
+
+
+## Bölüm kimliğinden (Harita.kimlik) üretim parametreleri. Önceden bulunmuş çözülebilir
+## deneme data/bolumler.json içindeyse "deneme" olarak eklenir.
+static func parametre(veri: Dictionary, k: int) -> Dictionary:
+	var sira := Harita.kimlik_ulke(k)
+	var no := maxi(1, Harita.kimlik_no(k))
+	var e: Dictionary = veri.denge.bolum_egrisi
+	var u: Dictionary = veri.ulkeler[sira]
+	var yer := Harita.menu_yeri(veri, sira, no)
+	var menu := Harita.menu(veri, sira, no)
+	var boy := Harita.menu_boyu(veri)
+	# zorluk: ülke ilerledikçe artar; her menünün başı biraz daha kolay
+	var dinlenme := roundi(float(e.dinlenme) * (1.0 - float(yer.yer) / float(maxi(1, boy - 1))))
+	var d := maxi(1, no + sira * int(e.ulke_kaymasi) - dinlenme)
+	# yemek çeşidi: menünün başında az, menü ilerledikçe artar
+	var hepsi: Array = (menu.yemekler as Array).duplicate()
+	var ilk := int(e.karisik_yemek_ilk) if menu.karisik else int(e.yemek_ilk)
+	var cesit := ilk + int(yer.tur) + int(yer.yer) / int(e.yemek_artis)
+	cesit = clampi(cesit, 2, mini(hepsi.size(), int(e.yemek_en_fazla)))
+	var tohum := 1000 + sira * 50021 + no * 37
+	if menu.karisik:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = tohum + 5
+		_karistir(hepsi, rng)
+	var p := {
+		"ulke": str(u.id), "no": no, "tohum": tohum, "menu": str(menu.ad),
+		"yemekler": hepsi.slice(0, cesit), "yemek_cesidi": cesit,
+		"siparis_sayisi": clampi(roundi(float(e.siparis_ilk) + float(e.siparis_artis) * (d - 1)), int(e.siparis_ilk), int(e.siparis_en_fazla)),
+		"adet_min": 1,
+		"adet_max": 4 if d >= int(e.adet4_bolum) else (3 if d >= int(e.adet3_bolum) else 2),
+		"karisiklik": snappedf(minf(float(e.karisiklik_ilk) + float(e.karisiklik_artis) * (d - 1), float(e.karisiklik_en_fazla)), 0.1),
+		"bag_sayisi": clampi(floori((d - int(e.bag_bas)) * float(e.bag_artis)) + 1, 0, int(e.bag_en_fazla)) if d >= int(e.bag_bas) else 0,
+		"uclu_oran": float(e.uclu_oran) if d >= int(e.uclu_bas) else 0.0,
+		"tezgah": int(e.tezgah),
+	}
+	var onbellek: Array = (veri.bolumler as Dictionary).get(str(u.id), [])
+	if no <= onbellek.size():
+		p["deneme"] = int(onbellek[no - 1])
+	return p
 
 
 ## Bölümü döner. Veride önceden bulunmuş çözülebilir deneme ("deneme") varsa onu doğrudan
@@ -16,7 +58,7 @@ const EN_FAZLA_DENEME := 100
 ## Kayıtlı denemeleri tools/bolum_hazirla.gd yazar; testler hepsinin çözülebilir olduğunu doğrular.
 static func uret(param: Dictionary, veri: Dictionary) -> Dictionary:
 	if param.has("deneme"):
-		var sev := taslak(param, int(param.tohum) + int(param.deneme) * 7919, veri)
+		var sev := taslak(gevset(param, int(param.deneme)), int(param.tohum) + int(param.deneme) * 7919, veri)
 		sev["deneme"] = int(param.deneme)
 		return sev
 	return ara(param, veri)
@@ -26,11 +68,23 @@ static func uret(param: Dictionary, veri: Dictionary) -> Dictionary:
 static func ara(param: Dictionary, veri: Dictionary) -> Dictionary:
 	var tarifler := Veri.tarifler(veri)
 	for deneme in EN_FAZLA_DENEME:
-		var sev := taslak(param, int(param.tohum) + deneme * 7919, veri)
+		var sev := taslak(gevset(param, deneme), int(param.tohum) + deneme * 7919, veri)
 		if OtoOyuncu.oyna(Bolum.new(sev, veri.denge, tarifler)):
 			sev["deneme"] = deneme
 			return sev
 	return {}
+
+
+## Çok deneme gerekirse bölüm biraz yumuşar: her GEVSEME denemede karışıklık ve bağ azalır.
+## Aynı deneme numarası hep aynı sonucu verir (kayıtlı denemeler bozulmaz).
+static func gevset(param: Dictionary, deneme: int) -> Dictionary:
+	var adim := deneme / GEVSEME
+	if adim == 0:
+		return param
+	var p := param.duplicate()
+	p.karisiklik = maxf(0.3, float(p.karisiklik) - 0.3 * adim)
+	p.bag_sayisi = maxi(0, int(p.get("bag_sayisi", 0)) - adim)
+	return p
 
 
 ## Doğrulanmamış bölüm taslağı.
@@ -38,9 +92,13 @@ static func taslak(param: Dictionary, tohum: int, veri: Dictionary) -> Dictionar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum
 	var tarifler := Veri.tarifler(veri)
-	# Bölümün ülkesinin yemeklerinden ilk "yemek_cesidi" tanesi.
-	var ulke := Harita.ulke_bul(veri, str(param.get("ulke", veri.ulkeler[0].id)))
-	var turler: Array = (ulke.yemekler as Array).slice(0, int(param.yemek_cesidi))
+	# Bölümün yemekleri (parametre() menüden seçer); yoksa ülkenin ilk "yemek_cesidi" yemeği.
+	var turler: Array
+	if param.has("yemekler"):
+		turler = (param.yemekler as Array).duplicate()
+	else:
+		var ulke := Harita.ulke_bul(veri, str(param.get("ulke", veri.ulkeler[0].id)))
+		turler = (ulke.yemekler as Array).slice(0, int(param.yemek_cesidi))
 
 	# Her çeşit sırayla gelsin: karıştırılmış torbadan çek, bitince yeniden doldur.
 	var siparisler := []

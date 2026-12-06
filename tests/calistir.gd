@@ -181,7 +181,7 @@ func test_tarif_malzemeleri_tanimli() -> void:
 
 func test_uretici_malzemeler_tariflere_esit() -> void:
 	var tarifler := Veri.tarifler(veri)
-	var sev := Uretici.taslak(veri.bolumler[10], 42, veri)
+	var sev := Uretici.taslak(Uretici.parametre(veri, Harita.kimlik(1, 11)), 42, veri)
 	var sutunda := {}
 	for s: Array in sev.sutunlar:
 		for m in s:
@@ -194,28 +194,63 @@ func test_uretici_malzemeler_tariflere_esit() -> void:
 
 
 func test_uretici_ayni_tohum_ayni_bolum() -> void:
-	var a := Uretici.taslak(veri.bolumler[5], 7, veri)
-	var b := Uretici.taslak(veri.bolumler[5], 7, veri)
+	var a := Uretici.taslak(Uretici.parametre(veri, Harita.kimlik(0, 6)), 7, veri)
+	var b := Uretici.taslak(Uretici.parametre(veri, Harita.kimlik(0, 6)), 7, veri)
 	esit(a, b, "aynı tohum aynı bölümü verir")
 
 
+## Önbellekteki (data/bolumler.json) tüm bölümlerin parametreleri.
+func kayitli_bolumler() -> Array:
+	var liste := []
+	for sira in veri.ulkeler.size():
+		var adet: int = (veri.bolumler.get(str(veri.ulkeler[sira].id), []) as Array).size()
+		for no in range(1, adet + 1):
+			liste.append(Uretici.parametre(veri, Harita.kimlik(sira, no)))
+	return liste
+
+
 func test_her_bolumde_tum_cesitler_var() -> void:
-	for p: Dictionary in veri.bolumler:
+	for p: Dictionary in kayitli_bolumler():
 		var sev := Uretici.taslak(p, int(p.tohum), veri)
 		var cesit := {}
 		for s: Dictionary in sev.siparisler:
 			cesit[s.yemek] = true
-		esit(cesit.size(), int(p.yemek_cesidi), "bölüm %d çeşit sayısı" % int(p.no))
-		bekle(int(p.yemek_cesidi) >= 7, "bölüm %d en az 7 çeşit" % int(p.no))
+		esit(cesit.size(), int(p.yemek_cesidi), "%s %d çeşit sayısı" % [p.ulke, int(p.no)])
+		bekle(int(p.yemek_cesidi) >= 3, "%s %d en az 3 çeşit" % [p.ulke, int(p.no)])
+
+
+func test_ulke_ilk_bolumleri_az_yemekle_baslar() -> void:
+	for sira in veri.ulkeler.size():
+		esit(int(Uretici.parametre(veri, Harita.kimlik(sira, 1)).yemek_cesidi), 3, "%d. ülke 3 yemekle başlar" % sira)
+	var a := int(Uretici.parametre(veri, Harita.kimlik(0, 1)).siparis_sayisi)
+	var b := int(Uretici.parametre(veri, Harita.kimlik(0, 40)).siparis_sayisi)
+	bekle(b > a, "ülke ilerledikçe sipariş artar")
+	bekle(not Uretici.parametre(veri, Harita.kimlik(0, 999)).is_empty(), "çok ileri bölüm de üretilir")
+
+
+func test_menuler_degisir() -> void:
+	var boy := Harita.menu_boyu(veri)
+	var m1 := Harita.menu(veri, 0, 1)
+	var m2 := Harita.menu(veri, 0, boy + 1)
+	bekle(m1.ad != m2.ad, "yeni menü farklı")
+	bekle(Harita.menu_basi(veri, boy + 1) and not Harita.menu_basi(veri, boy), "menü başı")
+	var adet: int = (veri.ulkeler[0].menuler as Array).size()
+	bekle(Harita.menu(veri, 0, adet * boy + 1).karisik, "menüler bitince karışık menü")
+	esit(Harita.menu(veri, 0, (adet + 1) * boy + 1).ad, m1.ad, "sonra döngü baştan")
+	for u: Dictionary in veri.ulkeler:
+		for m: Dictionary in u.menuler:
+			for y in m.yemekler:
+				bekle(y in u.yemekler, "%s menüsündeki %s ülkenin yemeği" % [u.id, y])
 
 
 func test_tum_bolumler_cozulebilir() -> void:
 	var tarifler := Veri.tarifler(veri)
-	for p: Dictionary in veri.bolumler:
-		bekle(p.has("deneme"), "bölüm %d için kayıtlı deneme var (tools/bolum_hazirla.gd)" % int(p.no))
+	var liste := kayitli_bolumler()
+	bekle(liste.size() >= veri.ulkeler.size() * 50, "her ülke için kayıtlı bölümler var (tools/bolum_hazirla.gd)")
+	for p: Dictionary in liste:
 		var sev := Uretici.uret(p, veri)
 		bekle(not sev.is_empty() and OtoOyuncu.oyna(Bolum.new(sev, veri.denge, tarifler)),
-			"bölüm %d kayıtlı denemesiyle çözülebilir" % int(p.no))
+			"%s %d kayıtlı denemesiyle çözülebilir" % [p.ulke, int(p.no)])
 
 
 # --- Ekonomi -------------------------------------------------------------
@@ -394,7 +429,7 @@ func test_bagli_hamle_geri_alinir() -> void:
 
 
 func test_uretici_bag_ekler() -> void:
-	var p: Dictionary = (veri.bolumler[veri.bolumler.size() - 1] as Dictionary).duplicate()
+	var p := Uretici.parametre(veri, Harita.kimlik(3, 60))
 	bekle(int(p.get("bag_sayisi", 0)) > 0, "son bölümlerde bağ var")
 	var sev := Uretici.taslak(p, int(p.tohum), veri)
 	esit((sev.baglar as Array).size(), int(p.bag_sayisi), "istenen sayıda bağ")
@@ -448,38 +483,54 @@ func test_ulke_verisi_tutarli() -> void:
 		bekle((u.yemekler as Array).size() >= 7, "%s en az 7 yemek" % u.id)
 		for y in u.yemekler:
 			esit(yemek_ulke.get(y, ""), u.id, "%s yemeği tanımlı ve ülkesi doğru" % y)
-	esit(veri.bolumler.size(), Harita.toplam_bolum(veri), "bölüm sayısı ülkelerin toplamı")
-	for p: Dictionary in veri.bolumler:
-		esit(p.ulke, Harita.ulke(veri, int(p.no)).id, "bölüm %d ülkesi" % int(p.no))
+		bekle(int(u.get("acilis_bolumu", 0)) > 0, "%s açılış bölümü" % u.id)
+		bekle((u.get("menuler", []) as Array).size() >= 2, "%s en az 2 menü" % u.id)
 
 
-func test_harita_bolum_araliklari() -> void:
-	esit(Harita.ulke_sirasi(veri, 1), 0, "1. bölüm ilk ülke")
-	esit(Harita.ulke_sirasi(veri, 15), 0, "15. bölüm ilk ülke")
-	esit(Harita.ulke_sirasi(veri, 16), 1, "16. bölüm ikinci ülke")
-	esit(Harita.ilk_bolum(veri, 1), 16, "ikinci ülkenin ilk bölümü")
-	esit(Harita.son_bolum(veri, 1), 30, "ikinci ülkenin son bölümü")
-	esit(Harita.ulke_ici_sira(veri, 17), 2, "ülke içi sıra")
-	bekle(Harita.ulke_bitiriyor(veri, 15), "15. bölüm ülke bitirir")
-	bekle(not Harita.ulke_bitiriyor(veri, 14), "14. bölüm bitirmez")
-	bekle(not Harita.ulke_bitiriyor(veri, Harita.toplam_bolum(veri)), "son ülkenin sonu yeni ülke açmaz")
-	esit(Harita.ulke_sirasi(veri, 999), veri.ulkeler.size() - 1, "tur sonrası son ülke")
+func test_bolum_kimligi() -> void:
+	var k := Harita.kimlik(2, 37)
+	esit(Harita.kimlik_ulke(k), 2, "kimlikten ülke")
+	esit(Harita.kimlik_no(k), 37, "kimlikten bölüm")
+	esit(Harita.kimlik_no(k + 1), 38, "sonraki bölüm aynı ülkede")
 
 
 func test_ulke_kilidi_ve_hazirlik() -> void:
-	bekle(Harita.ulke_acik(veri, 0, 1), "ilk ülke baştan açık")
-	bekle(not Harita.ulke_acik(veri, 1, 15), "15. bölümdeyken ikinci ülke kilitli")
-	bekle(Harita.ulke_acik(veri, 1, 16), "16. bölüme ulaşınca açılır")
-	esit(Harita.oynanabilir_son(veri, 20, 1), 15, "çizimi olmayan ülke oynanamaz")
-	esit(Harita.oynanabilir_son(veri, 20, 2), 20, "çizimi hazırsa oynanır")
-	esit(Harita.oynanabilir_son(veri, 7, 1), 7, "ulaşılan bölüm sınırdan küçükse o")
+	var il := {}
+	bekle(Harita.ulke_acik(veri, il, 0, 4), "ilk ülke baştan açık")
+	esit(Harita.ulasilan(veri, il, 0, 4), 1, "başta 1. bölüm")
+	bekle(not Harita.ulke_acik(veri, il, 1, 4), "ikinci ülke başta kilitli")
+	il = {"turkiye": 15}
+	bekle(not Harita.ulke_acik(veri, il, 1, 4), "15. bölümdeyken ikinci ülke kilitli")
+	il = {"turkiye": 16}
+	bekle(Harita.ulke_acik(veri, il, 1, 4), "15 bölüm bitince açılır")
+	bekle(not Harita.ulke_acik(veri, il, 1, 1), "çizimi olmayan ülke açılmaz")
+	esit(Harita.simdiki_ulke(veri, il, 4), 1, "şu anki ülke en ileri açık ülke")
+	esit(Harita.ulasilan(veri, il, 0, 4), 16, "eski ülkede devam edilir")
 
 
-func test_ulke_ilerleme_ve_dunya_konumu() -> void:
-	esit(Harita.ulke_ilerleme(veri, 0, 1), 0, "başta Türkiye'de 0 bölüm bitmiş")
-	esit(Harita.ulke_ilerleme(veri, 0, 8), 7, "8. bölümdeyken 7 bitmiş")
-	esit(Harita.ulke_ilerleme(veri, 0, 40), 15, "geçilen ülke tam")
-	esit(Harita.ulke_ilerleme(veri, 2, 20), 0, "açılmamış ülke 0")
+func test_ilerleme_yeni_ulke_acar() -> void:
+	var il := {"turkiye": 15}
+	bekle(not Harita.ilerle(veri, il, Harita.kimlik(0, 14)), "eski bölümü tekrar oynamak ilerletmez")
+	esit(int(il.turkiye), 15, "ilerleme geri gitmez")
+	bekle(Harita.ilerle(veri, il, Harita.kimlik(0, 15)), "15. bölüm yeni ülke açar")
+	esit(int(il.turkiye), 16, "ilerleme yazıldı")
+	bekle(not Harita.ilerle(veri, il, Harita.kimlik(0, 16)), "sonraki bölümler tekrar açmaz")
+	bekle(Harita.ilerle(veri, il, Harita.kimlik(1, 1)) == false, "ikinci ülkede ilk bölüm açmaz")
+	esit(int(il.italya), 2, "ikinci ülke ilerledi")
+	var son: int = veri.ulkeler.size() - 1
+	var il2 := {str(veri.ulkeler[son].id): Harita.acilis(veri, son)}
+	bekle(not Harita.ilerle(veri, il2, Harita.kimlik(son, Harita.acilis(veri, son))), "son ülke yeni ülke açmaz")
+
+
+func test_eski_kayit_ilerlemeye_cevrilir() -> void:
+	esit(Harita.eski_kayittan(veri, 1), {"turkiye": 1}, "yeni oyuncu")
+	esit(Harita.eski_kayittan(veri, 8), {"turkiye": 8}, "Türkiye 8")
+	esit(Harita.eski_kayittan(veri, 22), {"turkiye": 16, "italya": 7}, "İtalya 7")
+	var son: Dictionary = Harita.eski_kayittan(veri, 61)
+	esit(int(son.hindistan), 16, "tur bitmiş kayıt")
+
+
+func test_dunya_konumu() -> void:
 	for u: Dictionary in veri.ulkeler:
 		var k: Array = u.get("dunya", [])
 		bekle(k.size() == 2 and float(k[0]) > 0.0 and float(k[0]) < 1.0 and float(k[1]) > 0.0 and float(k[1]) < 1.0,
@@ -487,8 +538,8 @@ func test_ulke_ilerleme_ve_dunya_konumu() -> void:
 
 
 func test_uretici_ulkenin_yemeklerini_kullanir() -> void:
-	for p: Dictionary in veri.bolumler:
+	for p: Dictionary in kayitli_bolumler():
 		var u := Harita.ulke_bul(veri, p.ulke)
 		var sev := Uretici.taslak(p, int(p.tohum), veri)
 		for s: Dictionary in sev.siparisler:
-			bekle(s.yemek in u.yemekler, "bölüm %d siparişi %s ülkenin yemeği" % [int(p.no), s.yemek])
+			bekle(s.yemek in u.yemekler, "%s %d siparişi %s ülkenin yemeği" % [p.ulke, int(p.no), s.yemek])

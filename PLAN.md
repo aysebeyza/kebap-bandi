@@ -50,6 +50,7 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 - Dünya haritasında ülkeler konum iğnesi yerine kendi yemekleriyle işaretlenir; şefin uçağı ülkeden ülkeye rota üzerinde adım adım uçar. Ülkeye dokununca o ülkenin bölüm haritası açılır.
 - Ana menüde harita simgesi olur; oradan harita görülür, önceki ve sonraki ülkelere gidilir, seçilen ülkenin bölümlerine devam edilir. Menü mevcut tasarımdan çok sapmaz.
 - İleride her ülkede bölümler ilerledikçe farklı hediyeler verilir.
+- Bir ülkede 15 bölüm geçilince sıradaki ülkenin haritası açılır, ama eski ülkede de bölümler sürer. Ülke içinde önce 3–4 yemekle başlanır, yemekler artar ve ülkede ilerledikçe farklı tarzda yemekler çıkar. Bölümler sonsuz gibi görünür, çok oynanabilir; sınıra sonra karar verilir.
 
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi

@@ -20,7 +20,7 @@ Kesinleşen kurallar [PLAN.md](../PLAN.md) içindedir. Bu dosya ayrıntıları v
 
 ## Bölümler
 
-- Bölümler elle çizilmez. `data/bolumler.json` her bölüm için şu parametreleri tutar: tohum, yemek çeşidi, sipariş sayısı, adet aralığı, karışıklık ve tezgâh yuvası.
+- Bölümler elle çizilmez. Her ülkenin sınırsız bölüm sırası vardır; parametreler (yemekler, sipariş sayısı, adet aralığı, karışıklık, bağ, tezgâh) ülke içi bölüm numarasından `data/denge.json` → `bolum_egrisi` ile hesaplanır (`Uretici.parametre`).
 - Üretici (`scripts/core/uretici.gd`) siparişleri oluşturur, her siparişin tarif malzemelerini "ne zaman lazım" sırasına göre sütunlara dağıtır: erken lazım olan üstte durur. Karışıklık arttıkça bu sıra bozulur ve oyuncunun malzeme "kazması" gerekir.
 - Her üretilen bölüm otomatik oyuncuyla oynanır. Kazanılamazsa bir sonraki tohum denenir. Başsız test 30 bölümün hepsinin çözülebilir olduğunu doğrular.
 - *Onay bekleyen varsayılan:* 30 bölüm.
@@ -37,7 +37,7 @@ Kesinleşen kurallar [PLAN.md](../PLAN.md) içindedir. Bu dosya ayrıntıları v
 - Tezgâhın son iki yuvası kalınca son yuva kırmızılaşır ve üstünde "!" çıkar.
 - Müşteriler bandın üst ve alt kenarında, köşelere yakın oturur. Sipariş balonu dış yanda durur.
 - Sütunda en üstteki malzemenin arkasında açık renkli bir daire, dokunulabilir olduğunu gösterir.
-- *Onay bekleyen varsayılan:* Bölüm kazanılınca "Afiyet olsun!" çıkar ve sonraki bölüme geçilir. Kaybedilince "Tezgâh doldu!" çıkar ve bölüm tekrar oynanır. Kayıt yalnızca ulaşılan bölümü tutar.
+- *Onay bekleyen varsayılan:* Bölüm kazanılınca "Afiyet olsun!" çıkar ve sonraki bölüme geçilir. Kaybedilince "Tezgâh doldu!" çıkar ve bölüm tekrar oynanır. Kayıt her ülkede ulaşılan bölümü tutar (`ilerleme`: {ülke: bölüm}); eski tek sıralı kayıt açılışta buna çevrilir.
 - *Onay bekleyen varsayılan:* 30. bölümden sonra son bölümün ayarları yeni tohumlarla sonsuza kadar sürer.
 
 ## Altın ve reklam
@@ -62,9 +62,9 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 - **Geri al** (tezgâhın solu): son dokunulan malzeme tezgâhtan geldiği sütunun üstüne döner. Malzeme bir tarifte pişirildiyse geri alınamaz. Tezgâh doluyken "Tezgâh doldu" penceresinden de kullanılabilir.
 - *Onay bekleyen varsayılan:* Geri al 30 altın (`ekonomi.geri_al_bedeli`). İpucu düğmesi sahibinin isteğiyle kaldırıldı (öğreticideki ok gösterimi kaldı). "Karıştır" bilerek yok: sütun sırasını bozmak bölümün çözülebilir olduğu garantisini bozar.
 - **Öğretici:** 1. bölümde, ilk kez oynayana. Önerilen sütun okla gösterilir ve üç kısa yazı sırayla çıkar: malzemeye dokun → usta pişirir → tezgâh dolarsa yanarsın. 4. servisten sonra biter, bir daha çıkmaz (kayıtta `ogretici`).
-- **Başlangıç ekranı:** oyunun adı, seçili ülkenin şefi, restoranı ve yemekleri, sağ üstte altın; ortada ülke kartı (‹ › ile ülkeler arasında gezilir, bayrak, ad, "x/15" ilerleme çubuğu ve hediyeler); altta Harita düğmesi, "Oyna — Bölüm N" ve Ayarlar (ses efektleri, müzik). Ekran: `scripts/ui/baslangic.gd`.
-- *Onay bekleyen varsayılan:* Menü açılınca oyuncunun şu anki ülkesi seçili gelir; seçim kaydedilmez. "Oyna" seçili ülkenin sıradaki bölümünü açar; ülke bittiyse "Bölümler — Tekrar oyna" olur ve ülkenin bölüm haritasını açar; kilitli/hazır olmayan ülkede gri "Kilitli"/"Yakında" görünür. Ülke kartına dokunmak da ülkenin bölüm haritasını açar. Harita düğmesi şef kitabı açılışından sonra dünya haritasına götürür.
-- *Onay bekleyen varsayılan (ileride):* Ülke hediyeleri ülke içinde 5., 10. ve 15. bölümde (`HEDIYELER`). Şimdilik yalnızca çubukta görünür, ulaşılanlar zıplar; dokununca "Ülke hediyeleri yakında geliyor!" yazar. Hediyenin içeriği (altın, yardımcı, restoran süsü?) sahibiyle kararlaştırılacak.
+- **Başlangıç ekranı:** oyunun adı, seçili ülkenin şefi, restoranı ve yemekleri, sağ üstte altın; ortada ülke kartı (‹ › ile ülkeler arasında gezilir, bayrak, ad, o anki menü, sıradaki ülkeye kalan bölüm, menü içi "x/10" ilerleme çubuğu ve hediyeler); altta Harita düğmesi, "Oyna — Bölüm N" ve Ayarlar (ses efektleri, müzik). Ekran: `scripts/ui/baslangic.gd`.
+- *Onay bekleyen varsayılan:* Menü açılınca oyuncunun şu anki ülkesi seçili gelir; seçim kaydedilmez. "Oyna" seçili ülkenin sıradaki bölümünü açar (eski ülkelerde de bölümler sürer); kilitli/hazır olmayan ülkede gri "Kilitli"/"Yakında" görünür. Ülke kartına dokunmak da ülkenin bölüm haritasını açar. Harita düğmesi şef kitabı açılışından sonra dünya haritasına götürür.
+- *Onay bekleyen varsayılan (ileride):* Hediyeler her menünün ortasında ve sonunda (10 bölümlük menüde 5. ve 10. bölüm); ülke haritasında da ilgili taşın yanında durur. Şimdilik yalnızca çubukta görünür, ulaşılanlar zıplar; dokununca "Ülke hediyeleri yakında geliyor!" yazar. Hediyenin içeriği (altın, yardımcı, restoran süsü?) sahibiyle kararlaştırılacak.
 - **Duraklatma:** oyunda sol üstteki "Bölüm N" etiketine dokununca: Devam et, Bölümü baştan başlat, Ana menü.
 
 ## Bağlı malzemeler ve hız
@@ -78,9 +78,11 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 ## Dünya turu haritası
 
 - Veri: `data/ulkeler.json` (ülke, şehir, renk, bölüm sayısı, yemek listesi). Yemek ve malzemelerde `ulke` alanı. Kurallar `scripts/core/harita.gd`, ekran `scripts/ui/harita.gd`.
-- *Onay bekleyen varsayılan:* Sıra Türkiye → İtalya → Meksika → Hindistan; her ülke 15 bölüm (toplam 60). Yeni ülkelerde 8 yemek.
-- *Onay bekleyen varsayılan:* Yemek çeşidi her ülkede 7'den başlayıp ülkenin tüm yemeklerine çıkar; sipariş sayısı, karışıklık ve bağlar tüm tur boyunca artar. Yeni ülkenin ilk bölümlerinde karışıklık biraz düşük başlar.
-- Akış: Başlangıç → (Oyna: doğrudan bölüm; Harita: şef kitabı açılışı → dünya haritası) → ülke bölüm haritası → Bölüm → (kazanınca ödül) → ülke haritası. Ülkenin son bölümü bitince dünya haritası açılır, uçak sıradaki ülkeye uçar, gümüş kapak kalkar ve "<ülke> açıldı!" afişi çıkar. Ekranlar: `scripts/ui/kitap_giris.gd`, `scripts/ui/dunya.gd`, `scripts/ui/harita.gd`.
+- *Onay bekleyen varsayılan:* Sıra Türkiye → İtalya → Meksika → Hindistan. Her ülkenin bölümleri sınırsızdır (sınırı sahibi sonra belirleyecek). Bir ülkede 15 bölüm bitince (`ulkeler.json` → `acilis_bolumu`) sıradaki ülke açılır; eski ülkede oynamaya devam edilir.
+- *Onay bekleyen varsayılan:* Ülke bölümleri 10'ar bölümlük menülere ayrılır (`menu_boyu`). Her ülkenin 3–4 menüsü var (`ulkeler.json` → `menuler`, ör. Türkiye: Sokak Lezzetleri, Kebapçı, Lokanta, Ocakbaşı); menüler bitince "Şefin Karışık Menüsü" (ülkenin tüm yemeklerinden rastgele seçim) gelir ve döngü baştan, her turda bir yemek fazlasıyla sürer. Yeni menü başlayınca oyunda "Yeni menü: …" yazar; ülke haritasında menü tabelası durur.
+- *Onay bekleyen varsayılan:* Her menü 3 yemekle başlar, her 3 bölümde bir yemek eklenir (en fazla menünün tamamı, karışık menüde 5'ten 8'e). Zorluk d = bölüm + ülke sırası × 6 − menü başı dinlenmesi (en çok 3); sipariş 7 → 20, karışıklık 0,4 → 3,6, bağ 8'den sonra, üçlü bağ 20'den sonra. Türkiye yaklaşık 50. bölümde tavana ulaşır, sonrası yemek çeşitliliğiyle sürer.
+- *Onay bekleyen varsayılan:* Her ülkenin ilk 150 bölümünün çözülebilir tohumu kayıtlıdır (`hazir_bolum`); sonrası oyunda aranır (Meksika'da bazen birkaç saniye sürebilir). Çok deneme gereken bölümde karışıklık ve bağ her 20 denemede biraz azalır.
+- Akış: Başlangıç → (Oyna: doğrudan bölüm; Harita: şef kitabı açılışı → dünya haritası) → ülke bölüm haritası → Bölüm → (kazanınca ödül) → ülke haritası. Ülkenin açılış bölümü (15.) ilk kez bitince dünya haritası açılır, uçak sıradaki ülkeye uçar, gümüş kapak kalkar ve "<ülke> açıldı!" afişi çıkar. Ekranlar: `scripts/ui/kitap_giris.gd`, `scripts/ui/dunya.gd`, `scripts/ui/harita.gd`.
 - *Onay bekleyen varsayılan:* Kitap açılışı (yaklaşık 3,5 sn) başlangıç ekranında Harita düğmesine her basışta gösterilir; dokununca geçilir.
 - *Onay bekleyen varsayılan:* Ülke işareti: tabakta ülkenin ilk yemeği (Türkiye lahmacun, İtalya pizza, Meksika taco, Hindistan tavuk köri). Kilitli ülke gümüş servis kapağının altında, biten ülkede altın kenar ve yıldız. Konumlar `data/ulkeler.json` içinde `dunya` (haritada 0–1 arası x, y) ve isteğe bağlı `dunya_isaret` (tabağın yerden kayması, piksel; yakın ülkeler İtalya/Türkiye iki yana açılır).
 - *Onay bekleyen varsayılan:* Dünya haritasındaki "Oyna" doğrudan sıradaki bölümü açar; ülkeye dokunmak o ülkenin bölüm haritasını açar.
@@ -88,7 +90,7 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 - Çizimi tamamlanmamış ülke (yemek ya da malzeme resmi eksik) haritada "Yakında" görünür ve oynanamaz. Şef (`usta_<ülke>`), restoran (`arka_plan_<ülke>`) ve harita bölgesi (`harita_<ülke>`) resimleri isteğe bağlıdır; yoksa Türkiye'ninki ya da kodla çizilen bölge kullanılır.
 - Kodla çizilen bölgeler: kıyı şeridi, ağaçlar, ülkenin simge yapısı (cami, kolezyum, basamaklı piramit, kubbeli saray) ve bayraklı ülke şeridi.
 - Ülke çizimlerinin komut metinleri: `docs/ULKE_GORSEL_REHBERI.md` (`python tools/ulke_rehberi.py` üretir).
-- Bölümlerin çözülebilir tohumu (`deneme`) `data/bolumler.json` içinde kayıtlıdır; oyun bölümü anında kurar. Bölüm verisi değişince `godot --headless --path . -s tools/bolum_hazirla.gd` çalıştırılır; testler her kayıtlı tohumun çözülebilir olduğunu doğrular.
+- Bölümlerin çözülebilir denemesi `data/bolumler.json` içinde ülke başına liste olarak kayıtlıdır ({ülke: [deneme, ...]}); oyun bölümü anında kurar. Eğri, menüler ya da tarifler değişince `godot --headless --path . -s tools/bolum_hazirla.gd` çalıştırılır; testler her kayıtlı tohumun çözülebilir olduğunu doğrular.
 
 ## Henüz karar verilmeyenler (sonraki aşamalar)
 

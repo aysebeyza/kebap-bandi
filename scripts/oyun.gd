@@ -1,15 +1,16 @@
 extends Node
-## Otomatik yüklenen düğüm (Oyun): oyuncunun kalıcı durumunu (bölüm, altın) tutar ve kaydeder.
+## Otomatik yüklenen düğüm (Oyun): oyuncunun kalıcı durumunu (ülke ilerlemesi, altın) tutar ve kaydeder.
 
 const Veri = preload("res://scripts/core/veri.gd")
 const Ekonomi = preload("res://scripts/core/ekonomi.gd")
+const Harita = preload("res://scripts/core/harita.gd")
 
 const YOL := "user://kayit.dat"
 
 signal altin_degisti(altin: int)
 
-## Kalıcı durum: {"bolum": int, "altin": int}. Kayıt bu sözlüğün kendisidir.
-var durum := {"bolum": 1}
+## Kalıcı durum: {"ilerleme": {ülke id: ulaşılan bölüm}, "altin": int, ...}. Kayıt bu sözlüğün kendisidir.
+var durum := {}
 ## data/denge.json → "ekonomi"
 var ekonomi: Dictionary
 ## Başsız çalıştırmada ve --kayitsiz argümanıyla oyuncunun kaydına dokunulmaz.
@@ -24,15 +25,19 @@ func _ready() -> void:
 		var v = f.get_var()
 		if v is Dictionary:
 			durum = v
-	durum["bolum"] = maxi(1, int(durum.get("bolum", 1)))
+	if not (durum.get("ilerleme") is Dictionary):
+		# eski kayıt: tek sıralı "bolum" numarası
+		durum["ilerleme"] = Harita.eski_kayittan(Veri.yukle(), maxi(1, int(durum.get("bolum", 1))))
+	durum.erase("bolum")
 	Ekonomi.kur(durum, ekonomi)
 
 
-var bolum: int:
+## {ülke id: ulaşılan bölüm}. Kurallar scripts/core/harita.gd.
+var ilerleme: Dictionary:
 	get:
-		return int(durum.bolum)
+		return durum.ilerleme
 	set(deger):
-		durum.bolum = deger
+		durum.ilerleme = deger
 
 
 var altin: int:

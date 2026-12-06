@@ -40,6 +40,7 @@ var ayar: Dictionary
 var _tarifler: Dictionary
 var bolum = null
 var bolum_no := 1
+var _menu_adi := ""
 ## Otomatik oyuncu dokunsun (duman testi).
 var oto := false
 ## Zaman çarpanı (geliştirme).
@@ -110,13 +111,12 @@ func _ready() -> void:
 	_usta_hazirla()
 
 
+## no: bölüm kimliği (Harita.kimlik: ülke sırası ve ülke içi bölüm).
 func baslat(no: int) -> void:
 	bolum_no = no
-	_ulke_id = str(Harita.ulke(veri, no).id)
-	var liste: Array = veri.bolumler
-	var p: Dictionary = (liste[mini(no, liste.size()) - 1] as Dictionary).duplicate()
-	if no > liste.size():
-		p.tohum = int(p.tohum) + no * 101
+	_ulke_id = str(veri.ulkeler[Harita.kimlik_ulke(no)].id)
+	var p := Uretici.parametre(veri, no)
+	_menu_adi = str(p.menu)
 	var sev := Uretici.uret(p, veri)
 	if sev.is_empty():
 		sev = Uretici.taslak(p, int(p.tohum), veri)
@@ -140,7 +140,10 @@ func baslat(no: int) -> void:
 	_ipucu_sutun = -1
 	_ipucu_sure = 0.0
 	_bilgi_sure = 0.0
-	_ogretici = 0 if no == 1 and not oto and not bool(Oyun.durum.get("ogretici", false)) else -1
+	_ogretici = 0 if no == Harita.kimlik(0, 1) and not oto and not bool(Oyun.durum.get("ogretici", false)) else -1
+	if Harita.menu_basi(veri, Harita.kimlik_no(no)) and Harita.kimlik_no(no) > 1 and not oto:
+		_bilgi = "Yeni menü: %s" % _menu_adi
+		_bilgi_sure = 2.5
 	_vurus.clear()
 	_sallanma.clear()
 	for i in bolum.d.sutunlar.size():
@@ -526,7 +529,7 @@ func _vazgec() -> void:
 func _kazanc_paneli() -> void:
 	_panel_tur = "cubuk"
 	_panel_baslik.text = "Afiyet olsun!"
-	_panel_alt.text = "Bölüm %d tamamlandı" % bolum_no
+	_panel_alt.text = "Bölüm %d tamamlandı" % Harita.kimlik_no(bolum_no)
 	_cubuk = OdulCubugu.new()
 	_cubuk.ayar = Oyun.ekonomi
 	_cubuk.font = _font
@@ -569,7 +572,7 @@ func _kayip_paneli() -> void:
 	Ses.cal("kaybetti")
 	_panel_tur = "kayip"
 	_panel_baslik.text = "Yandın!"
-	_panel_alt.text = "Bölüm %d — tekrar dene" % bolum_no
+	_panel_alt.text = "Bölüm %d — tekrar dene" % Harita.kimlik_no(bolum_no)
 	_dugmeler([["Tekrar", "yesil", baslat.bind(bolum_no)], ["Harita", "gri", func(): ana_menu_istendi.emit()]])
 
 
@@ -875,7 +878,7 @@ func _ust_bilgi() -> void:
 	_ses_ciz()
 	_hiz_ciz()
 	_kutu(Rect2(24, _ust + 12, 190, 52), Color(0.35, 0.22, 0.12, 0.8), 26)
-	_yazi(Vector2(119, _ust + 36), "Bölüm %d" % bolum_no, 34, Color.WHITE)
+	_yazi(Vector2(119, _ust + 36), "Bölüm %d" % Harita.kimlik_no(bolum_no), 34, Color.WHITE)
 
 
 ## Hazırlık tezgâhı: kapasite kadar yuva; son yuvaya bir şey kalınca kırmızı uyarır.
@@ -1197,7 +1200,7 @@ func _durak_paneli() -> void:
 	_ek_temizle()
 	_panel_tur = "durak"
 	_panel_baslik.text = "Mola"
-	_panel_alt.text = "Bölüm %d" % bolum_no
+	_panel_alt.text = "Bölüm %d · %s" % [Harita.kimlik_no(bolum_no), _menu_adi]
 	_dugmeler([
 		["Devam et", "yesil", _devam_et],
 		["Bölümü baştan başlat", "sari", baslat.bind(bolum_no)],
