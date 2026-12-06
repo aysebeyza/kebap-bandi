@@ -22,6 +22,7 @@ Mobil (önce Android) bant sıralama bulmacası; Türk yemekleri teması. Dikey 
 - Ekran görüntüsü: `$G --path . --resolution 540x1170 -- --kayitsiz --ulke=0 --bolum=8 --oto --ekran=<dosya.png> --bekle=7`. Diğer argümanlar `scripts/ana.gd` başında.
 - Denge raporu: `$G --headless --path . -s tools/denge_raporu.gd`. Uygulama simgesi: `$G --path . -s tools/simge_uret.gd`.
 - Telefona kur: `tools\telefona_kur.cmd` (APK üretir, kurar, açar).
+- Linkle paylaşım: GitHub Releases. `git tag vX.Y.Z && git push origin vX.Y.Z`, sonra github.com/aysebeyza/kebap-bandi/releases/new?tag=vX.Y.Z sayfasını doldur; APK'yı (105 MB, tarayıcı aracı 10 MB sınırlı) sahibi sürükler, dosya adı **KebapBandi.apk** olmalı. Sabit link: https://github.com/aysebeyza/kebap-bandi/releases/latest/download/KebapBandi.apk (her zaman en yeni sürüm). Yeni sürümde `export_presets.cfg` → `version/code` artır.
 - Betikler `class_name` yerine `preload` kullanır.
 - Blender 5.3: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` — modeller ve yemek simgeleri `tools/blender/` betikleriyle üretilir.
 - Simgeler: `blender --background --python tools/blender/simgeler.py [-- kimlik ...]` → `assets/simgeler/<kimlik>.png` (512x512, saydam). Yeni malzeme/yemek eklerken betikteki `SIMGELER` sözlüğüne bir model işlevi ekle; simge yoksa oyun `scripts/ui/cizim.gd` içindeki kod çizimine düşer. Tümünü görmek için: `$G --path . -s tools/simge_sayfasi.gd` → `docs/simgeler.png`.
