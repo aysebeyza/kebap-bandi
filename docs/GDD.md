@@ -78,7 +78,11 @@ Ayarlar `data/denge.json → ekonomi`, kurallar `scripts/core/ekonomi.gd` ve `sc
 - Veri: `data/ulkeler.json` (ülke, şehir, renk, bölüm sayısı, yemek listesi). Yemek ve malzemelerde `ulke` alanı. Kurallar `scripts/core/harita.gd`, ekran `scripts/ui/harita.gd`.
 - *Onay bekleyen varsayılan:* Sıra Türkiye → İtalya → Meksika → Hindistan; her ülke 15 bölüm (toplam 60). Yeni ülkelerde 8 yemek.
 - *Onay bekleyen varsayılan:* Yemek çeşidi her ülkede 7'den başlayıp ülkenin tüm yemeklerine çıkar; sipariş sayısı, karışıklık ve bağlar tüm tur boyunca artar. Yeni ülkenin ilk bölümlerinde karışıklık biraz düşük başlar.
-- Akış: Başlangıç → Harita → Bölüm → (kazanınca ödül) → Harita. Ülkenin son bölümü bitince haritada "<ülke> açıldı!" kutlaması çıkar.
+- Akış: Başlangıç → şef kitabı açılışı → dünya haritası → ülke bölüm haritası → Bölüm → (kazanınca ödül) → ülke haritası. Ülkenin son bölümü bitince dünya haritası açılır, uçak sıradaki ülkeye uçar, gümüş kapak kalkar ve "<ülke> açıldı!" afişi çıkar. Ekranlar: `scripts/ui/kitap_giris.gd`, `scripts/ui/dunya.gd`, `scripts/ui/harita.gd`.
+- *Onay bekleyen varsayılan:* Kitap açılışı (yaklaşık 3,5 sn) başlangıç ekranından her "Oyna"ya basışta gösterilir; dokununca geçilir.
+- *Onay bekleyen varsayılan:* Ülke işareti: tabakta ülkenin ilk yemeği (Türkiye lahmacun, İtalya pizza, Meksika taco, Hindistan tavuk köri). Kilitli ülke gümüş servis kapağının altında, biten ülkede altın kenar ve yıldız. Konumlar `data/ulkeler.json` içinde `dunya` (haritada 0–1 arası x, y) ve isteğe bağlı `dunya_isaret` (tabağın yerden kayması, piksel; yakın ülkeler İtalya/Türkiye iki yana açılır).
+- *Onay bekleyen varsayılan:* Dünya haritasındaki "Oyna" doğrudan sıradaki bölümü açar; ülkeye dokunmak o ülkenin bölüm haritasını açar.
+- Dünya turu görselleri (Gemini): `assets/ham/dunya/` → dunya (yazısız dünya haritası), kitap_kapak, kitap_acik, ucak (yukarıdan, burnu yukarı), kapak_tabak (gümüş servis kapağı).
 - Çizimi tamamlanmamış ülke (yemek ya da malzeme resmi eksik) haritada "Yakında" görünür ve oynanamaz. Şef (`usta_<ülke>`), restoran (`arka_plan_<ülke>`) ve harita bölgesi (`harita_<ülke>`) resimleri isteğe bağlıdır; yoksa Türkiye'ninki ya da kodla çizilen bölge kullanılır.
 - Kodla çizilen bölgeler: kıyı şeridi, ağaçlar, ülkenin simge yapısı (cami, kolezyum, basamaklı piramit, kubbeli saray) ve bayraklı ülke şeridi.
 - Ülke çizimlerinin komut metinleri: `docs/ULKE_GORSEL_REHBERI.md` (`python tools/ulke_rehberi.py` üretir).

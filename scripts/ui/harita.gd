@@ -1,6 +1,7 @@
 extends Control
-## Dünya turu haritası: aşağıdan yukarı kaydırılan yol, her ülkenin bölgesi ve bölüm taşları.
-## Kural içermez; scripts/core/harita.gd çağırır.
+## Ülke bölüm haritası: bir ülkenin bölgesi, aşağıdan yukarı kıvrılan yol ve bölüm taşları.
+## Dünya haritasından (scripts/ui/dunya.gd) ülkeye dokununca açılır. Kural içermez;
+## scripts/core/harita.gd çağırır.
 
 const Veri = preload("res://scripts/core/veri.gd")
 const Harita = preload("res://scripts/core/harita.gd")
@@ -15,10 +16,8 @@ const ALT_PAY := 380.0
 const KAHVE := Color("5a3a22")
 
 var veri: Dictionary
-## Kutlanacak yeni açılan ülke (sırası); -1 yok.
-var kutla := -1
-## Geliştirme: haritayı bu ülkenin bölgesine kaydırarak aç (-1 = sıradaki bölüme odaklan).
-var odak_ulke := -1
+## Gösterilen ülkenin sırası.
+var ulke := 0
 
 var _font: Font
 var _kaydirma := 0.0
@@ -27,7 +26,6 @@ var _surukle := false
 var _surukle_mesafe := 0.0
 var _zaman := 0.0
 var _hazir := 1
-var _kutlama_sure := 0.0
 var _ust := 0.0
 
 
@@ -39,7 +37,8 @@ func _ready() -> void:
 	_font = fv
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_hazir = _hazir_ulke_sayisi()
+	_hazir = hazir_ulke_sayisi(veri)
+	ulke = clampi(ulke, 0, veri.ulkeler.size() - 1)
 	if OS.has_feature("mobile"):
 		var g := DisplayServer.get_display_safe_area()
 		var p := DisplayServer.window_get_size()
@@ -47,13 +46,10 @@ func _ready() -> void:
 			_ust = g.position.y * size.y / p.y
 	resized.connect(_odakla)
 	_odakla.call_deferred()
-	if kutla >= 0:
-		_kutlama_sure = 3.5
-		Ses.cal("kazandi")
 
 
 ## Çizimleri tam olan ülkeler (sırayla; ilk eksikte durur).
-func _hazir_ulke_sayisi() -> int:
+static func hazir_ulke_sayisi(veri: Dictionary) -> int:
 	var sayi := 0
 	var tarif := {}
 	for y: Dictionary in veri.yemekler:
@@ -77,28 +73,32 @@ func _ulasilan() -> int:
 
 
 func _dunya_boyu() -> float:
-	return BOLGE * veri.ulkeler.size()
+	return BOLGE
 
 
-## Bölüm taşının dünya konumu (y aşağı doğru artar; 1. bölüm en altta).
+func _ilk() -> int:
+	return Harita.ilk_bolum(veri, ulke)
+
+
+func _son() -> int:
+	return Harita.son_bolum(veri, ulke)
+
+
+## Bölüm taşının konumu (y aşağı doğru artar; ülkenin ilk bölümü en altta).
 func _tas_konumu(no: int) -> Vector2:
-	var sira := Harita.ulke_sirasi(veri, no)
 	var j := Harita.ulke_ici_sira(veri, no) - 1
-	var y := _dunya_boyu() - sira * BOLGE - ALT_PAY - j * ARALIK
+	var y := _dunya_boyu() - ALT_PAY - j * ARALIK
 	var x := size.x * 0.5 + sin((no - 1) * 0.72) * minf(300.0, size.x * 0.3)
 	return Vector2(x, y)
 
 
 func _odakla() -> void:
-	var hedef := _tas_konumu(_ulasilan()).y - size.y * 0.55
-	if odak_ulke >= 0:
-		hedef = _dunya_boyu() - (odak_ulke + 1) * BOLGE
+	var hedef := _tas_konumu(clampi(_ulasilan(), _ilk(), _son())).y - size.y * 0.55
 	_kaydirma = clampf(hedef, 0.0, maxf(0.0, _dunya_boyu() - size.y))
 
 
 func _process(delta: float) -> void:
 	_zaman += delta
-	_kutlama_sure = maxf(0.0, _kutlama_sure - delta)
 	if not _surukle and absf(_hiz) > 1.0:
 		_kaydirma += _hiz * delta
 		_hiz *= pow(0.04, delta)
@@ -138,10 +138,13 @@ func _dokun(p: Vector2) -> void:
 		return
 	if _oyna_dugmesi().has_point(p):
 		Ses.cal("dugme")
-		bolum_secildi.emit(_ulasilan())
+		if _ulasilan() > _son():
+			menu_istendi.emit()  # ülke bitti: dünya haritasına
+		else:
+			bolum_secildi.emit(_ulasilan())
 		return
 	var ulasilan := _ulasilan()
-	for no in range(1, Harita.toplam_bolum(veri) + 1):
+	for no in range(_ilk(), _son() + 1):
 		var t := _tas_konumu(no) - Vector2(0, _kaydirma)
 		if t.distance_to(p) < 60.0:
 			if no <= ulasilan:
@@ -164,27 +167,16 @@ func _oyna_dugmesi() -> Rect2:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("7ec8e3"))
-	for i: int in veri.ulkeler.size():
-		var ust := _dunya_boyu() - (i + 1) * BOLGE - _kaydirma
-		if ust > size.y or ust + BOLGE < 0:
-			continue
-		_bolge_ciz(i, Rect2(0, ust, size.x, BOLGE))
+	var bolge := Rect2(0, -_kaydirma, size.x, BOLGE)
+	_bolge_ciz(ulke, bolge)
 	_yol_ciz()
 	_taslar_ciz()
-	for i: int in veri.ulkeler.size():
-		if i >= _hazir:
-			var ust := _dunya_boyu() - (i + 1) * BOLGE - _kaydirma
-			if ust < size.y and ust + BOLGE > 0:
-				_yakinda_ciz(i, Rect2(0, ust, size.x, BOLGE))
-	# Ülke şeritleri taşların üstünde durur (yapışkan başlık gibi).
-	for i: int in veri.ulkeler.size():
-		var ust := _dunya_boyu() - (i + 1) * BOLGE - _kaydirma
-		if ust < size.y and ust + BOLGE > 0:
-			_serit_ciz(i, Rect2(0, ust, size.x, BOLGE))
+	if ulke >= _hazir:
+		_yakinda_ciz(ulke, bolge)
+	# Ülke şeridi taşların üstünde durur (yapışkan başlık gibi).
+	_serit_ciz(ulke, bolge)
 	_ust_cubuk()
 	_oyna_ciz()
-	if _kutlama_sure > 0.0 and kutla >= 0:
-		_kutlama_ciz()
 
 
 func _kutu(r: Rect2, renk: Color, yaricap: float, kenar: int = 0, kenar_renk: Color = Color("3b2416")) -> void:
@@ -330,40 +322,45 @@ func _sogan_kubbe(m: Vector2, r: float) -> PackedVector2Array:
 
 
 func _bayrak(id: String, r: Rect2) -> void:
+	bayrak_ciz(self, id, r)
+
+
+## Ülke bayrağı (kodla). Dünya haritası da kullanır.
+static func bayrak_ciz(ci: CanvasItem, id: String, r: Rect2) -> void:
 	match id:
 		"turkiye":
-			draw_rect(r, Color("e30a17"))
+			ci.draw_rect(r, Color("e30a17"))
 			var h := r.size.y
 			var m := r.position + Vector2(h * 0.62, h * 0.5)
-			_daire(m, h * 0.25, Color.WHITE)
-			_daire(m + Vector2(h * 0.0625, 0), h * 0.2, Color("e30a17"))
+			ci.draw_circle(m, h * 0.25, Color.WHITE, true, -1.0, true)
+			ci.draw_circle(m + Vector2(h * 0.0625, 0), h * 0.2, Color("e30a17"), true, -1.0, true)
 			var y := PackedVector2Array()
 			var ym := m + Vector2(h * 0.34, 0)
 			for k in 10:
 				var a := TAU * k / 10.0
 				var rr := h * (0.125 if k % 2 == 0 else 0.05)
 				y.append(ym + Vector2(cos(a), sin(a)) * rr)
-			draw_colored_polygon(y, Color.WHITE)
+			ci.draw_colored_polygon(y, Color.WHITE)
 		"italya":
 			var w := r.size.x / 3.0
-			draw_rect(Rect2(r.position, Vector2(w, r.size.y)), Color("009246"))
-			draw_rect(Rect2(r.position + Vector2(w, 0), Vector2(w, r.size.y)), Color.WHITE)
-			draw_rect(Rect2(r.position + Vector2(w * 2, 0), Vector2(w, r.size.y)), Color("ce2b37"))
+			ci.draw_rect(Rect2(r.position, Vector2(w, r.size.y)), Color("009246"))
+			ci.draw_rect(Rect2(r.position + Vector2(w, 0), Vector2(w, r.size.y)), Color.WHITE)
+			ci.draw_rect(Rect2(r.position + Vector2(w * 2, 0), Vector2(w, r.size.y)), Color("ce2b37"))
 		"meksika":
 			var w := r.size.x / 3.0
-			draw_rect(Rect2(r.position, Vector2(w, r.size.y)), Color("006847"))
-			draw_rect(Rect2(r.position + Vector2(w, 0), Vector2(w, r.size.y)), Color.WHITE)
-			draw_rect(Rect2(r.position + Vector2(w * 2, 0), Vector2(w, r.size.y)), Color("ce1126"))
-			_daire(r.get_center(), r.size.y * 0.18, Color("8b5a2b"))
+			ci.draw_rect(Rect2(r.position, Vector2(w, r.size.y)), Color("006847"))
+			ci.draw_rect(Rect2(r.position + Vector2(w, 0), Vector2(w, r.size.y)), Color.WHITE)
+			ci.draw_rect(Rect2(r.position + Vector2(w * 2, 0), Vector2(w, r.size.y)), Color("ce1126"))
+			ci.draw_circle(r.get_center(), r.size.y * 0.18, Color("8b5a2b"), true, -1.0, true)
 		"hindistan":
 			var hh := r.size.y / 3.0
-			draw_rect(Rect2(r.position, Vector2(r.size.x, hh)), Color("ff9933"))
-			draw_rect(Rect2(r.position + Vector2(0, hh), Vector2(r.size.x, hh)), Color.WHITE)
-			draw_rect(Rect2(r.position + Vector2(0, hh * 2), Vector2(r.size.x, hh)), Color("138808"))
-			draw_arc(r.get_center(), hh * 0.4, 0, TAU, 20, Color("000080"), 2.5, true)
+			ci.draw_rect(Rect2(r.position, Vector2(r.size.x, hh)), Color("ff9933"))
+			ci.draw_rect(Rect2(r.position + Vector2(0, hh), Vector2(r.size.x, hh)), Color.WHITE)
+			ci.draw_rect(Rect2(r.position + Vector2(0, hh * 2), Vector2(r.size.x, hh)), Color("138808"))
+			ci.draw_arc(r.get_center(), hh * 0.4, 0, TAU, 20, Color("000080"), 2.5, true)
 		_:
-			draw_rect(r, Color.GRAY)
-	draw_rect(r, Color("3b2416"), false, 3.0)
+			ci.draw_rect(r, Color.GRAY)
+	ci.draw_rect(r, Color("3b2416"), false, 3.0)
 
 
 func _serit_ciz(i: int, r: Rect2) -> void:
@@ -381,7 +378,7 @@ func _serit_ciz(i: int, r: Rect2) -> void:
 
 func _yol_ciz() -> void:
 	var noktalar := PackedVector2Array()
-	for no in range(1, Harita.toplam_bolum(veri) + 1):
+	for no in range(_ilk(), _son() + 1):
 		var p := _tas_konumu(no) - Vector2(0, _kaydirma)
 		noktalar.append(p)
 	if noktalar.size() < 2:
@@ -406,7 +403,7 @@ func _yol_ciz() -> void:
 
 func _taslar_ciz() -> void:
 	var ulasilan := _ulasilan()
-	for no in range(1, Harita.toplam_bolum(veri) + 1):
+	for no in range(_ilk(), _son() + 1):
 		var p := _tas_konumu(no) - Vector2(0, _kaydirma)
 		if p.y < -100 or p.y > size.y + 100:
 			continue
@@ -426,7 +423,9 @@ func _taslar_ciz() -> void:
 			_daire(p, 51, Color("4caf50"))
 			_daire(p + Vector2(0, 9), 42, Color("3d8f40"))
 			_yazi(p, str(no), 44, Color.WHITE, 7, Color("1e4d21"))
-			var usta := Cizim.doku("usta")
+			var usta := Cizim.doku("usta_" + str(veri.ulkeler[ulke].id))
+			if usta == null:
+				usta = Cizim.doku("usta")
 			var b := 150.0
 			var y := p.y - 150 - sin(_zaman * 3.0) * 8
 			if usta:
@@ -474,15 +473,6 @@ func _oyna_ciz() -> void:
 	_kutu(Rect2(r.position + Vector2(0, 8), r.size), Color(0.2, 0.1, 0.03, 0.4), 44)
 	_kutu(r, Color("4caf50"), 44, 7, Color("2e6b31"))
 	var no := _ulasilan()
-	_yazi(r.get_center(), "Oyna  —  Bölüm %d" % no, 58, Color.WHITE, 8, Color("1e4d21"))
+	var metin := "Dünya haritasına  →" if no > _son() else "Oyna  —  Bölüm %d" % no
+	_yazi(r.get_center(), metin, 54, Color.WHITE, 8, Color("1e4d21"))
 
-
-func _kutlama_ciz() -> void:
-	var u: Dictionary = veri.ulkeler[kutla]
-	var a := clampf(_kutlama_sure, 0.0, 1.0)
-	var s := Rect2(size.x * 0.5 - 380, size.y * 0.32, 760, 300)
-	_kutu(s, Color(1, 0.95, 0.86, a), 48, 8, Color(0.56, 0.34, 0.16, a))
-	_bayrak(str(u.id), Rect2(s.get_center() + Vector2(-72, -110), Vector2(144, 96)))
-	var hazir := kutla < _hazir
-	_yazi(s.get_center() + Vector2(0, 40), ("%s açıldı!" if hazir else "%s yakında!") % u.ad, 64, Color(0.35, 0.22, 0.12, a))
-	_yazi(s.get_center() + Vector2(0, 104), "Yeni yemekler seni bekliyor" if hazir else "Yeni ülkenin yemekleri hazırlanıyor", 32, Color(0.56, 0.34, 0.16, a))

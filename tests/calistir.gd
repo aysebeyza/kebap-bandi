@@ -475,6 +475,17 @@ func test_ulke_kilidi_ve_hazirlik() -> void:
 	esit(Harita.oynanabilir_son(veri, 7, 1), 7, "ulaşılan bölüm sınırdan küçükse o")
 
 
+func test_ulke_ilerleme_ve_dunya_konumu() -> void:
+	esit(Harita.ulke_ilerleme(veri, 0, 1), 0, "başta Türkiye'de 0 bölüm bitmiş")
+	esit(Harita.ulke_ilerleme(veri, 0, 8), 7, "8. bölümdeyken 7 bitmiş")
+	esit(Harita.ulke_ilerleme(veri, 0, 40), 15, "geçilen ülke tam")
+	esit(Harita.ulke_ilerleme(veri, 2, 20), 0, "açılmamış ülke 0")
+	for u: Dictionary in veri.ulkeler:
+		var k: Array = u.get("dunya", [])
+		bekle(k.size() == 2 and float(k[0]) > 0.0 and float(k[0]) < 1.0 and float(k[1]) > 0.0 and float(k[1]) < 1.0,
+			"%s dünya haritası konumu 0-1 arası" % u.id)
+
+
 func test_uretici_ulkenin_yemeklerini_kullanir() -> void:
 	for p: Dictionary in veri.bolumler:
 		var u := Harita.ulke_bul(veri, p.ulke)

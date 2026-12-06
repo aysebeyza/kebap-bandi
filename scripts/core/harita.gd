@@ -67,3 +67,8 @@ static func oynanabilir_son(veri: Dictionary, ulasilan: int, hazir_ulke: int) ->
 static func ulke_bitiriyor(veri: Dictionary, bolum: int) -> bool:
 	var sira := ulke_sirasi(veri, bolum)
 	return sira < veri.ulkeler.size() - 1 and bolum == son_bolum(veri, sira)
+
+
+## Ülkede bitirilen bölüm sayısı (0..bölüm sayısı). ulasilan: oynanabilecek en büyük bölüm.
+static func ulke_ilerleme(veri: Dictionary, sira: int, ulasilan: int) -> int:
+	return clampi(ulasilan - ilk_bolum(veri, sira), 0, int(veri.ulkeler[sira].bolum_sayisi))

@@ -81,6 +81,7 @@ func _init() -> void:
 		yazilan += 1
 		print(ad, ": hazır")
 	yazilan += _ulkeleri_isle(ham, cikti)
+	yazilan += _dunyayi_isle(ham.path_join("dunya"), cikti)
 	print("CIZIM ISLE TAMAM: %d resim → %s" % [yazilan, cikti])
 	quit()
 
@@ -616,3 +617,36 @@ func _ortadaki_parcayi_birak(img: Image) -> void:
 		if etiket[i] != sec:
 			veri[i * 4 + 3] = 0
 	img.set_data(w, h, false, Image.FORMAT_RGBA8, veri)
+
+
+# --- Dünya turu: assets/ham/dunya/ ------------------------------------------------
+## dosya → [arka plan silinsin mi, en uzun kenar]
+const DUNYA := {
+	"dunya": [false, 2400],        # dünya haritası (geniş)
+	"kitap_kapak": [true, 1100],   # kapalı şef kitabı, önden
+	"kitap_acik": [true, 1600],    # açık kitap, yukarıdan
+	"ucak": [true, 400],           # uçak, yukarıdan, burnu yukarı
+	"kapak_tabak": [true, 400],    # gümüş servis kapağı (kilitli ülke)
+}
+
+
+func _dunyayi_isle(klasor: String, cikti: String) -> int:
+	var yazilan := 0
+	for ad: String in DUNYA:
+		var yol := _bul(klasor, ad)
+		if yol == "":
+			continue
+		var img := _yukle(yol)
+		var tanim: Array = DUNYA[ad]
+		if tanim[0]:
+			_arka_plani_sil(img)
+			var alan := _dolu_alan(img)
+			if alan.size.x > 0:
+				img = img.get_region(alan)
+		var oran := float(tanim[1]) / maxi(img.get_width(), img.get_height())
+		if oran < 1.0:
+			img.resize(int(img.get_width() * oran), int(img.get_height() * oran), Image.INTERPOLATE_LANCZOS)
+		img.save_png(cikti.path_join(ad + ".png"))
+		yazilan += 1
+		print("dunya/", ad, ": hazır")
+	return yazilan

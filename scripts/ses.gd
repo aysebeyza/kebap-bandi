@@ -5,7 +5,7 @@ extends Node
 
 const KLASOR := "res://assets/sesler/%s.wav"
 const EFEKTLER := ["dokun", "tezgah", "pisir", "vurus", "servis", "sevinc", "kazandi", "kaybetti",
-	"altin", "uyari", "dugme", "doldu"]
+	"altin", "uyari", "dugme", "doldu", "sayfa", "ucak", "kapak"]
 const OYNATICI_SAYISI := 10
 const MUZIK_DB := -14.0
 

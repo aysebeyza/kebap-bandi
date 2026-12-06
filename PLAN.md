@@ -46,6 +46,8 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 ### Dünya turu haritası (sahibinin isteği)
 - Oyun bir dünya haritasında ülke ülke ilerler; her ülkenin kendi yemekleri vardır.
 - Bir ülkenin bölümleri bitince sıradaki ülke açılır. Haritada biten bölümler, sıradaki bölüm ve kilitli bölümler görünür; biten bölümler yeniden oynanabilir.
+- Oyuncu dünyayı gezen bir şeftir: haritaya girerken şefin tarif kitabı açılır, sayfaları çevrilir ve dünya haritası kitaptan ekrana gelir.
+- Dünya haritasında ülkeler konum iğnesi yerine kendi yemekleriyle işaretlenir; şefin uçağı ülkeden ülkeye rota üzerinde adım adım uçar. Ülkeye dokununca o ülkenin bölüm haritası açılır.
 
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi

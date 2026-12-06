@@ -1,10 +1,13 @@
 extends Node
-## Ana sahne: başlangıç ekranını gösterir; "Oyna" ile oyun ekranına geçer.
+## Ana sahne. Akış: başlangıç → (şef kitabı açılışı) → dünya haritası → ülke bölüm
+## haritası → oyun → ülke haritası; ülke bitince dünya haritasında uçak sıradakine uçar.
 ## Geliştirici argümanları verilirse (bölüm, oto, panel) doğrudan oyun açılır.
 ## Geliştirici argümanları (`--` sonrasında):
 ##   --menu                  başlangıç ekranını zorla (ekran görüntüsü için)
-##   --harita[=<ülke sırası>]  haritayı aç (sayı verilirse o ülkenin açılış kutlamasıyla)
-##   --odak=<ülke sırası>      haritayı o ülkenin bölgesine kaydırarak aç
+##   --kitap                 şef kitabı açılış animasyonunu aç
+##   --dunya[=<ülke sırası>]   dünya haritasını aç (sayı verilirse o ülkeden sıradakine uçuşla)
+##   --harita[=<ülke sırası>]  ülkenin bölüm haritasını aç (verilmezse şu anki ülke)
+##   --ilerleme=<n>          (deneme) ulaşılan bölümü n say; kayda yazılmaz, --kayitsiz ile kullan
 ##   --x2                    10 dakikalık hızlandırmayla başlar (deneme)
 ##   --kayitsiz              oyuncunun kaydını okumaz/yazmaz
 ##   --bolum=<n>             bu bölümden başlar
@@ -18,6 +21,8 @@ const OyunEkrani = preload("res://scripts/ui/oyun_ekrani.gd")
 const OtoOyuncu = preload("res://scripts/core/oto_oyuncu.gd")
 const Baslangic = preload("res://scripts/ui/baslangic.gd")
 const HaritaEkrani = preload("res://scripts/ui/harita.gd")
+const DunyaEkrani = preload("res://scripts/ui/dunya.gd")
+const KitapGiris = preload("res://scripts/ui/kitap_giris.gd")
 const Harita = preload("res://scripts/core/harita.gd")
 const Veri = preload("res://scripts/core/veri.gd")
 
@@ -29,11 +34,17 @@ var _ekran: Control
 func _ready() -> void:
 	var arg := _argumanlar()
 	_arg = arg
+	if arg.has("ilerleme"):
+		Oyun.bolum = int(arg.ilerleme)
 	if arg.has("x2"):
 		Oyun.durum["hiz_bitis"] = Time.get_unix_time_from_system() + 600.0
 	var dogrudan := (arg.has("bolum") or arg.has("oto") or arg.has("panel")) and not arg.has("menu")
-	if arg.has("harita"):
-		_haritayi_ac(int(arg.harita) if str(arg.harita) != "" else -1)
+	if arg.has("kitap"):
+		_kitabi_ac()
+	elif arg.has("dunya"):
+		_dunyayi_ac(int(arg.dunya) if str(arg.dunya) != "" else -1)
+	elif arg.has("harita"):
+		_haritayi_ac(int(arg.harita) if str(arg.harita) != "" else _simdiki_ulke())
 	elif dogrudan:
 		_oyunu_ac(int(arg.get("bolum", str(Oyun.bolum))))
 	else:
@@ -67,21 +78,45 @@ func _menuyu_ac() -> void:
 		if _arg.has("oto"):
 			_oyunu_ac.call_deferred(Oyun.bolum)
 		else:
-			_haritayi_ac.call_deferred(-1))
+			_kitabi_ac.call_deferred())
 	if _arg.has("oto"):
 		# duman testi: menüden "Oyna"ya basılmış gibi devam et
 		get_tree().create_timer(0.5).timeout.connect(func(): menu.oyna_istendi.emit())
 
 
-func _haritayi_ac(kutla: int) -> void:
+func _simdiki_ulke() -> int:
+	var veri := Veri.yukle()
+	return Harita.ulke_sirasi(veri, mini(Oyun.bolum, Harita.toplam_bolum(veri)))
+
+
+func _kitabi_ac() -> void:
+	_temizle()
+	var kitap := KitapGiris.new()
+	add_child(kitap)
+	kitap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kitap.bitti.connect(func(): _dunyayi_ac.call_deferred(-1))
+
+
+## ucus: bu ülkeden sıradakine uçuş animasyonu (-1 yok).
+func _dunyayi_ac(ucus: int) -> void:
+	_temizle()
+	var dunya := DunyaEkrani.new()
+	dunya.ucus_kaynak = ucus
+	add_child(dunya)
+	dunya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dunya.ulke_secildi.connect(func(sira: int): _haritayi_ac.call_deferred(sira))
+	dunya.bolum_secildi.connect(func(no: int): _oyunu_ac.call_deferred(no))
+	dunya.menu_istendi.connect(func(): _menuyu_ac.call_deferred())
+
+
+func _haritayi_ac(sira: int) -> void:
 	_temizle()
 	var harita := HaritaEkrani.new()
-	harita.kutla = kutla
-	harita.odak_ulke = int(_arg.get("odak", "-1"))
+	harita.ulke = sira
 	add_child(harita)
 	harita.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	harita.bolum_secildi.connect(func(no: int): _oyunu_ac.call_deferred(no))
-	harita.menu_istendi.connect(func(): _menuyu_ac.call_deferred())
+	harita.menu_istendi.connect(func(): _dunyayi_ac.call_deferred(-1))
 
 
 func _oyunu_ac(no: int) -> void:
@@ -92,10 +127,14 @@ func _oyunu_ac(no: int) -> void:
 	ekran.oto = _arg.has("oto")
 	ekran.hiz = float(_arg.get("hiz", "1"))
 	ekran.bolum_bitti.connect(_bolum_bitti.bind(int(_arg.get("duman", "0"))))
-	ekran.ana_menu_istendi.connect(func(): _haritayi_ac.call_deferred(-1))
-	ekran.haritaya_don.connect(func(no: int):
-		var veri := Veri.yukle()
-		_haritayi_ac.call_deferred(Harita.ulke_sirasi(veri, no) + 1 if Harita.ulke_bitiriyor(veri, no) else -1))
+	var veri := Veri.yukle()
+	ekran.ana_menu_istendi.connect(func(): _haritayi_ac.call_deferred(Harita.ulke_sirasi(veri, no)))
+	ekran.haritaya_don.connect(func(bitti_no: int):
+		# Ülkenin son bölümü az önce kazanıldıysa dünya haritasında uçak sıradaki ülkeye uçar.
+		if Harita.ulke_bitiriyor(veri, bitti_no) and Oyun.bolum == bitti_no + 1:
+			_dunyayi_ac.call_deferred(Harita.ulke_sirasi(veri, bitti_no))
+		else:
+			_haritayi_ac.call_deferred(Harita.ulke_sirasi(veri, bitti_no)))
 	ekran.baslat(no)
 	_ekran = ekran
 

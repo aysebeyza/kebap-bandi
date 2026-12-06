@@ -5,6 +5,7 @@ Ek kütüphane gerekmez. Tüm sesler burada matematikle üretilir; dışarıdan 
 """
 import array
 import math
+import sys
 import os
 import random
 import wave
@@ -195,6 +196,31 @@ def doldu():
     return s
 
 
+def sayfa():
+    """Kitap sayfası çevirme: kısa, hışırtılı gürültü süpürmesi."""
+    s = gurultu(0.22, alcak=0.5, yuksek=0.08, atak=0.06, sonum=0.08, kazanc=0.7)
+    ekle(s, gurultu(0.12, alcak=0.9, yuksek=0.3, atak=0.01, sonum=0.04, kazanc=0.35), 0.1)
+    return s
+
+
+def ucak():
+    """Uçak geçişi: alçak uğultu ve yükselip alçalan rüzgâr."""
+    n = int(1.8 * SR)
+    r = gurultu(1.8, alcak=0.12, yuksek=0.01, atak=0.6, sonum=0.9, kazanc=0.9)
+    u = ton(110, 1.8, "tri", f1=150, atak=0.5, sonum=0.8, kazanc=0.25)
+    for i in range(n):
+        tepe = math.sin(math.pi * i / n)
+        r[i] = r[i] * tepe + u[i] * tepe
+    return r
+
+
+def kapak():
+    """Gümüş servis kapağı kalkar: parlak çın."""
+    s = zil(1320, 0.7, kazanc=0.6)
+    ekle(s, zil(1760, 0.6, kazanc=0.35), 0.06)
+    return s
+
+
 # --- Müzik: Hicaz makamında, darbukalı (maksum usulü) döngü ---------------------
 
 def muzik():
@@ -258,12 +284,17 @@ SESLER = {
     "dokun": dokun, "tezgah": tezgah, "pisir": pisir, "vurus": vurus, "servis": servis,
     "sevinc": sevinc, "kazandi": kazandi, "kaybetti": kaybetti, "altin": altin, "uyari": uyari,
     "dugme": dugme, "doldu": doldu, "muzik": muzik,
+    "sayfa": sayfa, "ucak": ucak, "kapak": kapak,
 }
 
 
 def main():
     os.makedirs(CIKTI, exist_ok=True)
+    # İstenirse yalnızca verilen sesler: python tools/ses_uret.py sayfa ucak
+    secilen = sys.argv[1:] or list(SESLER)
     for ad, uret in SESLER.items():
+        if ad not in secilen:
+            continue
         yaz(ad, uret(), tavan=0.7 if ad == "muzik" else 0.85)
 
 
