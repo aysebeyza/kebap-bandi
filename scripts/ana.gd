@@ -10,6 +10,7 @@ extends Node
 ##   --harita[=<ülke sırası>]  ülkenin bölüm haritasını aç (verilmezse şu anki ülke)
 ##   --ulke=<sıra>           menüde seçili ülke / --bolum ve --oto için ülke
 ##   --ilerleme=<n | ülke:n,...>  (deneme) ilerlemeyi ayarla (sayı: eski tek sıralı bölüm); --kayitsiz ile
+##   --pencere               (oyun ya da ülke haritasında) bölüm menüsü penceresini aç
 ##   --x2                    10 dakikalık hızlandırmayla başlar (deneme)
 ##   --kayitsiz              oyuncunun kaydını okumaz/yazmaz
 ##   --bolum=<n>             (--ulke=<sıra> ile) o ülkenin bu bölümünden başlar
@@ -59,6 +60,14 @@ func _ready() -> void:
 	if arg.has("panel"):
 		await get_tree().create_timer(0.5).timeout
 		_panel_ac(_ekran, str(arg.panel))
+	if arg.has("pencere"):
+		# bölüm menüsü penceresini aç (ekran görüntüsü için)
+		await get_tree().create_timer(0.4).timeout
+		var ekran := get_child(get_child_count() - 1)
+		if ekran.has_method("_menuyu_goster"):
+			ekran._menuyu_goster()
+		elif ekran.has_method("_menu_ac"):
+			ekran._menu_ac(maxi(1, ekran._ulasilan()))
 
 	if arg.has("ekran"):
 		await get_tree().create_timer(float(arg.get("bekle", "2"))).timeout

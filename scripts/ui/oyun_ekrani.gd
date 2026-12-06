@@ -7,6 +7,8 @@ const Bolum = preload("res://scripts/core/bolum.gd")
 const OtoOyuncu = preload("res://scripts/core/oto_oyuncu.gd")
 const Ekonomi = preload("res://scripts/core/ekonomi.gd")
 const Uretici = preload("res://scripts/core/uretici.gd")
+const MenuPenceresi = preload("res://scripts/ui/menu_penceresi.gd")
+const HaritaEkrani = preload("res://scripts/ui/harita.gd")
 const Cizim = preload("res://scripts/ui/cizim.gd")
 const OdulCubugu = preload("res://scripts/ui/odul_cubugu.gd")
 const Harita = preload("res://scripts/core/harita.gd")
@@ -40,7 +42,7 @@ var ayar: Dictionary
 var _tarifler: Dictionary
 var bolum = null
 var bolum_no := 1
-var _menu_adi := ""
+var _menu_pencere: Control = null
 ## Otomatik oyuncu dokunsun (duman testi).
 var oto := false
 ## Zaman çarpanı (geliştirme).
@@ -116,7 +118,6 @@ func baslat(no: int) -> void:
 	bolum_no = no
 	_ulke_id = str(veri.ulkeler[Harita.kimlik_ulke(no)].id)
 	var p := Uretici.parametre(veri, no)
-	_menu_adi = str(p.menu)
 	var sev := Uretici.uret(p, veri)
 	if sev.is_empty():
 		sev = Uretici.taslak(p, int(p.tohum), veri)
@@ -141,9 +142,10 @@ func baslat(no: int) -> void:
 	_ipucu_sure = 0.0
 	_bilgi_sure = 0.0
 	_ogretici = 0 if no == Harita.kimlik(0, 1) and not oto and not bool(Oyun.durum.get("ogretici", false)) else -1
-	if Harita.menu_basi(veri, Harita.kimlik_no(no)) and Harita.kimlik_no(no) > 1 and not oto:
-		_bilgi = "Yeni menü: %s" % _menu_adi
-		_bilgi_sure = 2.5
+	var yeniler := Harita.yeni_yemekler(veri, Harita.kimlik_ulke(no), Harita.kimlik_no(no))
+	if not yeniler.is_empty() and not oto:
+		_bilgi = "Yeni yemek: %s!" % _yemek_adi(str(yeniler[0]))
+		_bilgi_sure = 2.8
 	_vurus.clear()
 	_sallanma.clear()
 	for i in bolum.d.sutunlar.size():
@@ -243,6 +245,8 @@ func _process(delta: float) -> void:
 		return
 	if _panel.visible and _panel_tur in DURDURAN:
 		return
+	if is_instance_valid(_menu_pencere):
+		return  # menü açıkken oyun durur
 	_yardim_guncelle(delta)
 	var dt := delta * hiz * _hiz_carpani()
 	for i in _sallanma.size():
@@ -352,6 +356,10 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if _bolum_etiketi().grow(10).has_point(p):
 		_durak_paneli()
+		accept_event()
+		return
+	if _menu_dugmesi().grow(10).has_point(p):
+		_menuyu_goster()
 		accept_event()
 		return
 	if _geri_dugmesi().has_point(p):
@@ -879,6 +887,10 @@ func _ust_bilgi() -> void:
 	_hiz_ciz()
 	_kutu(Rect2(24, _ust + 12, 190, 52), Color(0.35, 0.22, 0.12, 0.8), 26)
 	_yazi(Vector2(119, _ust + 36), "Bölüm %d" % Harita.kimlik_no(bolum_no), 34, Color.WHITE)
+	var md := _menu_dugmesi()
+	_kutu(md, Color(0.35, 0.22, 0.12, 0.8), 35, 3, Color("fff3dc"))
+	HaritaEkrani.menu_simgesi_ciz(self, md.position + Vector2(40, 35), 54.0)
+	_yazi(Vector2(md.position.x + 116, md.get_center().y), "Menü", 34, Color.WHITE)
 
 
 ## Hazırlık tezgâhı: kapasite kadar yuva; son yuvaya bir şey kalınca kırmızı uyarır.
@@ -1124,6 +1136,25 @@ func _bolum_etiketi() -> Rect2:
 	return Rect2(24, _ust + 12, 190, 52)
 
 
+## Altın göstergesinin altındaki menü düğmesi: bölümün yemekleri ve malzemeleri.
+func _menu_dugmesi() -> Rect2:
+	return Rect2(size.x * 0.5 - 90, _ust + 226, 180, 70)
+
+
+func _menuyu_goster() -> void:
+	Ses.cal("dugme")
+	_menu_pencere = MenuPenceresi.new()
+	_menu_pencere.kimlik = bolum_no
+	add_child(_menu_pencere)
+
+
+func _yemek_adi(id: String) -> String:
+	for y: Dictionary in veri.yemekler:
+		if y.id == id:
+			return str(y.ad)
+	return id
+
+
 func _geri_al() -> void:
 	if not bolum.geri_alinabilir():
 		_bilgi_goster("Geri alınacak hamle yok")
@@ -1200,7 +1231,7 @@ func _durak_paneli() -> void:
 	_ek_temizle()
 	_panel_tur = "durak"
 	_panel_baslik.text = "Mola"
-	_panel_alt.text = "Bölüm %d · %s" % [Harita.kimlik_no(bolum_no), _menu_adi]
+	_panel_alt.text = "Bölüm %d" % Harita.kimlik_no(bolum_no)
 	_dugmeler([
 		["Devam et", "yesil", _devam_et],
 		["Bölümü baştan başlat", "sari", baslat.bind(bolum_no)],

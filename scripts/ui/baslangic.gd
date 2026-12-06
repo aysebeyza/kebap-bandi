@@ -1,12 +1,13 @@
 extends Control
 ## Başlangıç ekranı: oyunun adı, seçili ülkenin şefi ve yemekleri, ülke kartı (‹ › ile
-## ülkeler arasında gezilir; ilerleme çubuğu ve hediyeler), "Oyna", harita düğmesi ve
+## ülkeler arasında gezilir; sıradaki yeni yemeğe ilerleme çubuğu), "Oyna", harita düğmesi ve
 ## ayarlar. Kural içermez; scripts/core/harita.gd çağırır.
 
 const Cizim = preload("res://scripts/ui/cizim.gd")
 const Veri = preload("res://scripts/core/veri.gd")
 const Harita = preload("res://scripts/core/harita.gd")
 const HaritaEkrani = preload("res://scripts/ui/harita.gd")
+const Uretici = preload("res://scripts/core/uretici.gd")
 
 ## Seçili ülkenin sıradaki bölümünü oyna.
 signal bolum_secildi(no: int)
@@ -70,12 +71,6 @@ func _ulasilan() -> int:
 	return Harita.ulasilan(veri, Oyun.ilerleme, _secili, _hazir)
 
 
-## Çubuktaki hediye noktaları: her menünün ortası ve sonu (menü içi bölüm). İçerik ileride.
-func _hediyeler() -> Array:
-	var boy := Harita.menu_boyu(veri)
-	return [boy / 2, boy]
-
-
 ## Seçili ülkenin durumu: "devam", "kilitli" ya da "yakinda".
 func _durum(i: int) -> String:
 	if i >= _hazir:
@@ -111,13 +106,7 @@ func _ok_alani(sag: bool) -> Rect2:
 
 func _cubuk_alani() -> Rect2:
 	var k := _kart_alani()
-	return Rect2(k.get_center().x - 180, k.position.y + 166, 440, 34)
-
-
-func _hediye_konumu(esik: int) -> Vector2:
-	var c := _cubuk_alani()
-	var t := float(esik) / float(Harita.menu_boyu(veri))
-	return Vector2(c.position.x + c.size.x * t, c.get_center().y - 4)
+	return Rect2(k.get_center().x - 250, k.position.y + 166, 440, 34)
 
 
 # --- Dokunma -------------------------------------------------------------------------
@@ -145,9 +134,6 @@ func _gui_input(event: InputEvent) -> void:
 			_ayarlari_ac()
 		"sol": _ulke_degistir(-1)
 		"sag": _ulke_degistir(1)
-		"hediye":
-			Ses.cal("dugme")
-			_bildir("Ülke hediyeleri yakında geliyor!")
 		"kart":
 			if _durum(_secili) == "devam":
 				Ses.cal("dugme")
@@ -167,9 +153,6 @@ func _isabet(p: Vector2) -> String:
 		return "sol"
 	if _ok_alani(true).has_point(p):
 		return "sag"
-	for esik: int in _hediyeler():
-		if _durum(_secili) == "devam" and _hediye_konumu(esik).distance_to(p) < 40.0:
-			return "hediye"
 	if _kart_alani().has_point(p):
 		return "kart"
 	return ""
@@ -365,10 +348,10 @@ func _draw() -> void:
 	_kutu(Rect2(tz.position + Vector2(0, 18), tz.size), Color("7a4520"), 26)
 	_kutu(tz, Color("b9783f"), 26)
 	_kutu(Rect2(tz.position + Vector2(14, 10), Vector2(tz.size.x - 28, 12)), Color("d9a066"), 6)
-	# o anki menünün yemekleri (6'ya ülkenin diğer yemekleriyle tamamlanır)
+	# sıradaki bölümün yemekleri (6'ya ülkenin diğer yemekleriyle tamamlanır)
 	var yemekler: Array = []
 	var ul := maxi(1, _ulasilan())
-	for y in (Harita.menu(veri, _secili, ul).yemekler as Array) + (u.yemekler as Array):
+	for y in (Uretici.parametre(veri, Harita.kimlik(_secili, ul)).yemekler as Array) + (u.yemekler as Array):
 		if not yemekler.has(y) and yemekler.size() < 6:
 			yemekler.append(y)
 	for i in yemekler.size():
@@ -413,32 +396,41 @@ func _kart_ciz(u: Dictionary, durum: String) -> void:
 	# ilerleme çubuğu ya da kilit
 	var c := _cubuk_alani()
 	if acik:
-		# o anki menü ve menü içindeki ilerleme
+		# sıradaki yeni yemeğe kalan bölüm (çubuk) ve sıradaki ülkeye kalan bölüm
 		var ul := _ulasilan()
-		var toplam := Harita.menu_boyu(veri)
-		var ilerleme := int(Harita.menu_yeri(veri, _secili, ul).yer)
-		var satir := "%s menüsü" % Harita.menu(veri, _secili, ul).ad
+		var sonraki := Harita.sonraki_yemek(veri, _secili, ul)
+		var parcalar := []
+		if not sonraki.is_empty():
+			var kalan_y := int(sonraki.bolum) - ul
+			parcalar.append("Yeni yemek: %s" % ("bu bölümden sonra" if kalan_y <= 1 else "%d bölüm sonra" % kalan_y))
+		else:
+			parcalar.append("Tüm yemekler açıldı")
 		var kalan := Harita.acilis(veri, _secili) - (ul - 1)
 		if kalan > 0 and _secili < veri.ulkeler.size() - 1:
-			satir += "  ·  %s %d bölüm" % [_yonelme(str(veri.ulkeler[_secili + 1].ad)), kalan]
-		_yazi(Vector2(k.get_center().x + kay, k.position.y + 112), satir, 28, Color("fff3dc"), 5, Color(0.2, 0.08, 0.03, 0.6))
+			parcalar.append("%s %d bölüm kaldı" % [_yonelme(str(veri.ulkeler[_secili + 1].ad)), kalan])
+		# iki bilgi varsa birkaç saniyede bir sırayla, yumuşak geçişle gösterilir
+		var dongu := fmod(_zaman, 3.5 * parcalar.size())
+		var hangi := int(dongu / 3.5)
+		var saydam := clampf(minf(fmod(dongu, 3.5), 3.5 - fmod(dongu, 3.5)) * 4.0, 0.0, 1.0)
+		_yazi(Vector2(k.get_center().x + kay, k.position.y + 112), parcalar[hangi], 30, Color(1, 0.95, 0.86, saydam), 5, Color(0.2, 0.08, 0.03, 0.6 * saydam))
+		var oran := 1.0
+		if not sonraki.is_empty():
+			var bas := Harita.onceki_yemek_bolumu(veri, _secili, ul)
+			oran = clampf(float(ul - bas) / float(maxi(1, int(sonraki.bolum) - bas)), 0.0, 1.0)
 		_kutu(c, Color(0.15, 0.08, 0.03, 0.55), 17)
-		var dolu := c.size.x * float(ilerleme) / float(toplam)
+		var dolu := c.size.x * oran
 		if dolu > 0.0:
 			_kutu(Rect2(c.position, Vector2(maxf(dolu, 34.0), c.size.y)), Color("ffcf3f"), 17)
 			_kutu(Rect2(c.position + Vector2(8, 5), Vector2(maxf(dolu - 16, 10.0), 8)), Color(1, 1, 1, 0.45), 4)
-		_yazi(Vector2(c.position.x - 62, c.get_center().y), "%d/%d" % [ilerleme, toplam], 30, Color.WHITE, 5, Color(0.2, 0.08, 0.03))
-		var hediye := Cizim.doku("hediye")
-		for esik: int in _hediyeler():
-			var p := _hediye_konumu(esik)
-			var ulasti := ilerleme >= esik
-			var zip := absf(sin(_zaman * 3.0 + esik)) * 6.0 if ulasti else 0.0
-			var boy := 64.0
-			if hediye:
-				draw_texture_rect(hediye, Rect2(p - Vector2(boy * 0.5, boy * 0.62 + zip), Vector2(boy, boy)), false,
-					Color.WHITE if ulasti else Color(0.62, 0.58, 0.55, 0.95))
-			else:
-				_kutu(Rect2(p - Vector2(22, 26 + zip), Vector2(44, 44)), Color("f6c33b") if ulasti else Color("9a8f84"), 8)
+		# çubuğun ucunda sıradaki yemek
+		if not sonraki.is_empty():
+			var m := Vector2(c.end.x + 52, c.get_center().y)
+			var zip := absf(sin(_zaman * 3.0)) * 5.0
+			_daire(m + Vector2(0, 4 - zip), 46, Color(0.2, 0.08, 0.03, 0.35))
+			_daire(m - Vector2(0, zip), 46, Color("fff3dc"))
+			Cizim.ciz(self, str(sonraki.yemek), m - Vector2(0, zip), 38.0)
+			_kutu(Rect2(m + Vector2(-40, 26 - zip), Vector2(80, 30)), Color("e53935"), 15)
+			_yazi(m + Vector2(0, 41 - zip), "YENİ", 20, Color.WHITE)
 	else:
 		var metin := "Yakında" if durum == "yakinda" else _kilit_metni()
 		var mg := _font.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x

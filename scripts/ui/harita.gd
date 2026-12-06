@@ -1,12 +1,14 @@
 extends Control
 ## Ülke bölüm haritası: bir ülkenin bölgesi, aşağıdan yukarı kıvrılan sınırsız yol ve
-## bölüm taşları. Her menünün başında menü tabelası, menü ortası ve sonunda hediye durur;
-## sıradaki ülkeyi açan taşın yanında uçak rozeti. Dünya haritasından ya da menüden açılır.
+## bölüm taşları. Her taşın yanında menü simgesi (dokununca bölümün yemekleri ve
+## malzemeleri), yeni yemeğin geldiği bölümde yemek balonu, aralıklarla hediye; sıradaki
+## ülkeyi açan bölümden sonra yolun üstünde uçuş tabelası. Biten bölümler yeniden oynanmaz.
 ## Kural içermez; scripts/core/harita.gd çağırır.
 
 const Veri = preload("res://scripts/core/veri.gd")
 const Harita = preload("res://scripts/core/harita.gd")
 const Cizim = preload("res://scripts/ui/cizim.gd")
+const MenuPenceresi = preload("res://scripts/ui/menu_penceresi.gd")
 
 ## no: bölüm kimliği (Harita.kimlik).
 signal bolum_secildi(no: int)
@@ -14,7 +16,7 @@ signal menu_istendi
 
 const BOLGE := 2000.0         # bir ülkenin harita yüksekliği
 const ARALIK := 130.0         # iki bölüm taşı arası
-const MENU_ARA := 170.0       # menüler arasındaki tabela boşluğu
+const TABELA_ARA := 320.0     # sıradaki ülkenin uçuş tabelası için yol boşluğu
 const ILERI := 6              # ulaşılan bölümden sonra gösterilen kilitli taş
 const ALT_PAY := 380.0
 const KAHVE := Color("5a3a22")
@@ -77,12 +79,16 @@ func _ulasilan() -> int:
 
 
 func _dunya_boyu() -> float:
-	return ALT_PAY + (_son() - 1) * ARALIK + _menu_payi(_son()) + 520.0
+	return ALT_PAY + (_son() - 1) * ARALIK + _tabela_payi(_son()) + 520.0
 
 
-## Bölümün altındaki menü tabelalarının toplam boşluğu.
-func _menu_payi(no: int) -> float:
-	return ((no - 1) / Harita.menu_boyu(veri)) * MENU_ARA
+## Uçuş tabelası bu bölümün altında kalıyorsa onun boşluğu.
+func _tabela_payi(no: int) -> float:
+	return TABELA_ARA if _tabela_var() and no > Harita.acilis(veri, ulke) else 0.0
+
+
+func _tabela_var() -> bool:
+	return ulke < veri.ulkeler.size() - 1
 
 
 func _ilk() -> int:
@@ -97,7 +103,7 @@ func _son() -> int:
 ## Bölüm taşının konumu (y aşağı doğru artar; ülkenin ilk bölümü en altta).
 func _tas_konumu(no: int) -> Vector2:
 	var j := no - 1
-	var y := _dunya_boyu() - ALT_PAY - j * ARALIK - _menu_payi(no)
+	var y := _dunya_boyu() - ALT_PAY - j * ARALIK - _tabela_payi(no)
 	var x := size.x * 0.5 + sin((no - 1) * 0.72) * minf(300.0, size.x * 0.3)
 	return Vector2(x, y)
 
@@ -151,16 +157,34 @@ func _dokun(p: Vector2) -> void:
 		if _ulasilan() > 0:
 			bolum_secildi.emit(Harita.kimlik(ulke, _ulasilan()))
 		return
-	var ulasilan := _ulasilan()
 	for no in range(_ilk(), _son() + 1):
 		var t := _tas_konumu(no) - Vector2(0, _kaydirma)
-		if t.distance_to(p) < 60.0:
-			if no <= ulasilan:
-				Ses.cal("dugme")
-				bolum_secildi.emit(Harita.kimlik(ulke, no))
-			else:
-				Ses.cal("uyari", 0.8, -8.0)
+		if t.distance_to(p) < 60.0 or _menu_simge_yeri(no).distance_to(p) < 44.0:
+			_menu_ac(no)
 			return
+
+
+## Bölümün menüsünü açar; sıradaki bölümse altta "Oyna" düğmesi olur.
+func _menu_ac(no: int) -> void:
+	if ulke >= _hazir:
+		Ses.cal("uyari", 0.8, -8.0)
+		return
+	var ulasilan := _ulasilan()
+	var pencere := MenuPenceresi.new()
+	pencere.kimlik = Harita.kimlik(ulke, no)
+	pencere.oyna_var = no == ulasilan
+	pencere.kilitli = no > ulasilan
+	pencere.oyna_istendi.connect(func(): bolum_secildi.emit(Harita.kimlik(ulke, no)))
+	add_child(pencere)
+
+
+func _yan(no: int) -> Vector2:
+	var p := _tas_konumu(no)
+	return Vector2(230 if p.x < size.x * 0.5 else -230, 0)
+
+
+func _menu_simge_yeri(no: int) -> Vector2:
+	return _tas_konumu(no) - Vector2(0, _kaydirma) + _yan(no) * 0.4 + Vector2(0, -34)
 
 
 func _geri_dugmesi() -> Rect2:
@@ -394,8 +418,6 @@ func _serit_ciz(i: int, r: Rect2) -> void:
 	_bayrak(str(u.id), Rect2(s.position + Vector2(36, 30), Vector2(96, 64)))
 	_yazi(Vector2(s.get_center().x + 50, s.position.y + 48), str(u.ad), 58, Color.WHITE, 8, Color(0.2, 0.08, 0.03))
 	var alt: String = u.sehir
-	if _ulasilan() > 0:
-		alt = "%s  ·  %s" % [u.sehir, Harita.menu(veri, i, _ulasilan()).ad]
 	_yazi(Vector2(s.get_center().x + 50, s.position.y + 96), alt, 30, Color("fff3dc"))
 
 
@@ -461,48 +483,83 @@ func _taslar_ciz() -> void:
 			_kilit(p, 1.0)
 
 
-## Menü tabelaları, hediyeler ve sıradaki ülkeyi açan bölümün uçak rozeti.
+## Menü simgeleri, yeni yemek balonları, hediyeler ve sıradaki ülkenin uçuş tabelası.
 func _isaretler_ciz() -> void:
-	var boy := Harita.menu_boyu(veri)
 	var ulasilan := _ulasilan()
 	var hediye := Cizim.doku("hediye")
+	if _tabela_var():
+		_tabela_ciz()
 	for no in range(_ilk(), _son() + 1):
 		var p := _tas_konumu(no) - Vector2(0, _kaydirma)
-		if p.y < -260 or p.y > size.y + 160:
+		if p.y < -200 or p.y > size.y + 160:
 			continue
-		var sag := p.x < size.x * 0.5   # işaret yolun boş tarafına
-		var yan := Vector2(230 if sag else -230, 0)
-		if Harita.menu_basi(veri, no):
-			# menü tabelası: önceki taşla bu taş arasındaki boşlukta, yolun üstünde
-			var m := Harita.menu(veri, ulke, no)
-			var alt_y := (_tas_konumu(no - 1).y - _kaydirma) if no > 1 else p.y + 230.0
-			var orta := Vector2(size.x * 0.5, (alt_y + p.y) * 0.5)
-			var t := Rect2(orta - Vector2(270, 62), Vector2(540, 124))
-			for dx: float in [-200.0, 200.0]:
-				draw_line(orta + Vector2(dx, 40), orta + Vector2(dx, 90), Color("6b4426"), 10)
-			_kutu(Rect2(t.position + Vector2(0, 7), t.size), Color(0.2, 0.1, 0.03, 0.35), 26)
-			_kutu(t, Color("fff3dc"), 26, 6, Color("8f5729"))
-			_yazi(t.position + Vector2(270, 32), ("Menü: " if no > 1 else "") + str(m.ad), 32, KAHVE)
-			var liste: Array = m.yemekler
-			var n := mini(liste.size(), 8)
-			var ara := minf(62.0, 480.0 / n)
-			for k in n:
-				Cizim.ciz(self, liste[k], t.position + Vector2(270 + (k - (n - 1) * 0.5) * ara, 86), 26.0)
-		elif (no % boy) == 0 or (no % boy) == boy / 2:
-			if hediye:
-				var acik := no < ulasilan
-				var zip := absf(sin(_zaman * 3.0 + no)) * 6.0 if not acik and no <= ulasilan + boy else 0.0
-				draw_texture_rect(hediye, Rect2(p + yan * 0.62 - Vector2(40, 52 + zip), Vector2(80, 80)), false,
-					Color(1, 1, 1, 0.45) if acik else Color.WHITE)
-		if no == Harita.acilis(veri, ulke) and ulke < veri.ulkeler.size() - 1:
-			var ucak := Cizim.doku("ucak")
-			var q := p + yan * 0.75 + Vector2(0, -20)
-			_kutu(Rect2(q - Vector2(96, 34), Vector2(192, 68)), Color(str(veri.ulkeler[ulke + 1].renk)).darkened(0.1), 34, 4, Color("fff3dc"))
-			if ucak:
-				draw_set_transform(q + Vector2(-62, 0), PI * 0.5, Vector2.ONE)
-				draw_texture_rect(ucak, Rect2(-24, -24, 48, 48), false)
-				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			_yazi(q + Vector2(22, 0), str(veri.ulkeler[ulke + 1].ad), 26, Color.WHITE, 5, Color(0.2, 0.08, 0.03))
+		var yan := _yan(no)
+		menu_simgesi_ciz(self, _menu_simge_yeri(no), 64.0, no > ulasilan)
+		var yeni := Harita.yeni_yemekler(veri, ulke, no)
+		var x := 0.95
+		if not yeni.is_empty():
+			# yeni yemek balonu
+			var q := p + yan * x + Vector2(0, -10)
+			var r := Rect2(q - Vector2(62, 66), Vector2(124, 132))
+			_kutu(Rect2(r.position + Vector2(0, 6), r.size), Color(0.2, 0.1, 0.03, 0.3), 30)
+			_kutu(r, Color("fff3dc"), 30, 5, Color("e53935"))
+			Cizim.ciz(self, yeni[0], q + Vector2(0, -10), 40.0)
+			_kutu(Rect2(q + Vector2(-46, 34), Vector2(92, 34)), Color("e53935"), 17)
+			_yazi(q + Vector2(0, 51), "YENİ", 22, Color.WHITE)
+			x = 1.55
+		if hediye and Harita.hediye_bolumu(veri, no):
+			var acik := no < ulasilan
+			var zip := absf(sin(_zaman * 3.0 + no)) * 6.0 if not acik and no <= ulasilan + 5 else 0.0
+			draw_texture_rect(hediye, Rect2(p + yan * x - Vector2(40, 52 + zip), Vector2(80, 80)), false,
+				Color(1, 1, 1, 0.45) if acik else Color.WHITE)
+
+
+## Sıradaki ülkeyi açan bölümle bir sonraki arasında, yolun üstünde uçuş tabelası.
+func _tabela_ciz() -> void:
+	var n := Harita.acilis(veri, ulke)
+	var alt := _tas_konumu(n).y - _kaydirma
+	var ust := _tas_konumu(n + 1).y - _kaydirma
+	# şef simgesi açılış taşının üstünde durabilir; tabela onun üstünde kalsın
+	var orta := Vector2(size.x * 0.5, minf((alt + ust) * 0.5, alt - 310.0))
+	if orta.y < -200 or orta.y > size.y + 200:
+		return
+	var sonraki: Dictionary = veri.ulkeler[ulke + 1]
+	var acik := Harita.ulke_acik(veri, Oyun.ilerleme, ulke + 1, 99)
+	var t := Rect2(orta - Vector2(300, 70), Vector2(600, 140))
+	for dx: float in [-230.0, 230.0]:
+		draw_line(orta + Vector2(dx, 50), orta + Vector2(dx, 100), Color("6b4426"), 12)
+	_kutu(Rect2(t.position + Vector2(0, 8), t.size), Color(0.2, 0.1, 0.03, 0.35), 30)
+	_kutu(t, Color(str(sonraki.renk)).darkened(0.1), 30, 6, Color("fff3dc"))
+	_bayrak(str(sonraki.id), Rect2(t.position + Vector2(30, 40), Vector2(90, 60)))
+	var ucak := Cizim.doku("ucak")
+	if ucak:
+		draw_set_transform(t.end - Vector2(46, 108), PI * 0.5 + sin(_zaman * 2.0) * 0.08, Vector2.ONE)
+		draw_texture_rect(ucak, Rect2(-46, -46, 92, 92), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var baslik := "%s açıldı!" % sonraki.ad if acik else "Sıradaki durak: %s" % sonraki.ad
+	var alt_yazi := "Uçakla gidebilirsin" if acik else "%d. bölümü geçince açılır" % n
+	_yazi(Vector2(t.position.x + 300, t.position.y + 50), baslik, 34, Color.WHITE, 6, Color(0.2, 0.08, 0.03))
+	_yazi(Vector2(t.position.x + 300, t.position.y + 98), alt_yazi, 26, Color("fff3dc"))
+
+
+## Menü simgesi: menu_simge resmi; yoksa kodla çizilmiş küçük menü kartı. Oyun ekranı da kullanır.
+static func menu_simgesi_ciz(ci: CanvasItem, m: Vector2, boy: float, soluk: bool = false) -> void:
+	var renk := Color(1, 1, 1, 0.55) if soluk else Color.WHITE
+	var t := Cizim.doku("menu_simge")
+	if t:
+		var ts := t.get_size()
+		var w := boy * minf(1.0, ts.x / ts.y)
+		var h := boy * minf(1.0, ts.y / ts.x)
+		ci.draw_texture_rect(t, Rect2(m - Vector2(w, h) * 0.5, Vector2(w, h)), false, renk)
+		return
+	var r := Rect2(m - Vector2(boy * 0.36, boy * 0.48), Vector2(boy * 0.72, boy * 0.96))
+	ci.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.25 * renk.a))
+	ci.draw_rect(r, Color("8f5729") * renk)
+	ci.draw_rect(r.grow(-4), Color("fff3dc") * renk)
+	for k in 4:
+		var y := r.position.y + r.size.y * (0.3 + k * 0.17)
+		ci.draw_line(Vector2(r.position.x + 9, y), Vector2(r.end.x - 9, y), Color("c9a27a") * renk, 3)
+	ci.draw_circle(Vector2(m.x, r.position.y + r.size.y * 0.15), boy * 0.07, Color("e53935") * renk)
 
 
 func _kilit(m: Vector2, o: float) -> void:

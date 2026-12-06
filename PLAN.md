@@ -51,6 +51,7 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 - Ana menüde harita simgesi olur; oradan harita görülür, önceki ve sonraki ülkelere gidilir, seçilen ülkenin bölümlerine devam edilir. Menü mevcut tasarımdan çok sapmaz.
 - İleride her ülkede bölümler ilerledikçe farklı hediyeler verilir.
 - Bir ülkede 15 bölüm geçilince sıradaki ülkenin haritası açılır, ama eski ülkede de bölümler sürer. Ülke içinde önce 3–4 yemekle başlanır, yemekler artar ve ülkede ilerledikçe farklı tarzda yemekler çıkar. Bölümler sonsuz gibi görünür, çok oynanabilir; sınıra sonra karar verilir.
+- Eski bölümler yeniden oynanmaz. Yemekleri sahibi listeler; ilerledikçe birer birer eklenir. Her bölümün yanında menü simgesi olur: o bölümdeki yemekler ve malzemeleri görünür; oyunun içinde de menü simgesi olur. (İleride siparişlerin altında malzemeler gösterilmeyebilir.)
 
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi

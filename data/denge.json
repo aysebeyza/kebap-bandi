@@ -38,14 +38,9 @@
     }
   },
   "bolum_egrisi": {
-    "_aciklama": "Ülke içi bölüm n için zorluk d = n + ülke sırası * ulke_kaymasi - menü başı dinlenmesi. Bölümler menülere (menu_boyu bölüm) ayrılır; menüler sırayla, sonra 'Şefin karışık menüsü' gelir ve döngü sürer.",
-    "menu_boyu": 10,
+    "_aciklama": "Ülke içi bölüm n için zorluk d = n + ülke sırası * ulke_kaymasi. Yemekler ulkeler.json → yemek_bolumu ile sırayla açılır; bölüm en yeni yemeği ve açık yemeklerden rastgele seçilenleri kullanır. Yemek çeşidi yemek_ilk'ten başlar, her yemek_artis_bolum bölümde bir artar (en fazla yemek_en_fazla).",
     "ulke_kaymasi": 6,
-    "dinlenme": 3,
-    "yemek_ilk": 3,
-    "yemek_artis": 3,
     "yemek_en_fazla": 8,
-    "karisik_yemek_ilk": 5,
     "siparis_ilk": 7,
     "siparis_artis": 0.3,
     "siparis_en_fazla": 20,
@@ -60,6 +55,10 @@
     "uclu_bas": 20,
     "uclu_oran": 0.35,
     "tezgah": 7,
-    "hazir_bolum": 150
+    "hazir_bolum": 150,
+    "yemek_ilk": 3,
+    "yemek_artis_bolum": 4,
+    "hediye_aralik": 5,
+    "yeni_yemek_suresi": 6
   }
 }

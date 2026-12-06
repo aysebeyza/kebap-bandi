@@ -15,6 +15,16 @@ const IZGARALAR := {
 	"karakterler": [3, 3, ["usta", "musteri_1", "musteri_2", "musteri_3", "musteri_4", "musteri_5",
 		"musteri_6", "musteri_7", "musteri_8"]],
 }
+## Ek ızgaralar (assets/ham/ek/<ad>.png|jpg): sonradan eklenen yemek ve malzemeler.
+## Hücre sırası soldan sağa, yukarıdan aşağı; ızgara boyu kendiliğinden bulunur.
+const EKLER := {
+	"tr_yemekler_1": ["balik_ekmek", "kumpir", "midye_dolma", "gozleme", "manti", "sarma", "lokma", "turk_kahvesi"],
+	"tr_yemekler_2": ["salgam_suyu", "cay", "tavuklu_pilav", "alinazik", "karniyarik", "yuvalama", "keskek", "tarhana_corbasi"],
+	"tr_yemekler_3": ["menemen", "kuymak", "asure", "tulumba", "irmik_helvasi", "kabak_tatlisi", "pismaniye", "simit"],
+	"tr_malzemeler_1": ["uskumru", "kasar", "rus_salatasi", "midye", "yufka", "ispanak", "un", "asma_yapragi",
+		"salgam", "mor_havuc", "kuru_cay", "kuzu"],
+	"tr_malzemeler_2": ["patlican", "nohut", "bugday", "tarhana", "misir_unu", "kuru_uzum", "irmik", "balkabagi", "susam"],
+}
 ## Tek parça resimler: dosya → [arka plan temizlensin mi, en uzun kenar]
 const TEKLER := {
 	"bant": [true, 1400],
@@ -81,6 +91,7 @@ func _init() -> void:
 		yazilan += 1
 		print(ad, ": hazır")
 	yazilan += _ulkeleri_isle(ham, cikti)
+	yazilan += _ekleri_isle(ham.path_join("ek"), cikti)
 	yazilan += _dunyayi_isle(ham.path_join("dunya"), cikti)
 	print("CIZIM ISLE TAMAM: %d resim → %s" % [yazilan, cikti])
 	quit()
@@ -381,6 +392,35 @@ func _ulkeleri_isle(ham: String, cikti: String) -> int:
 	return yazilan
 
 
+func _ekleri_isle(klasor: String, cikti: String) -> int:
+	var yazilan := 0
+	if not DirAccess.dir_exists_absolute(klasor):
+		return 0
+	for ad: String in EKLER:
+		var yol := _bul(klasor, ad)
+		if yol == "":
+			continue
+		var kimlikler: Array = EKLER[ad]
+		var img := _yukle(yol)
+		_arka_plani_sil(img, true)
+		var boy := _izgara_sec(img, kimlikler.size())
+		if boy != izgara_boyu(kimlikler.size()):
+			print("  ızgara %dx%d bulundu (beklenen %s); fazla hücreler atlanır" % [boy.x, boy.y, izgara_boyu(kimlikler.size())])
+		var hucreler := _hucrelere_ayir(img, boy.x, boy.y)
+		for i in kimlikler.size():
+			if not hucreler.has(i):
+				print("  boş hücre: ", kimlikler[i])
+				continue
+			var kare := _kirp_kare(hucreler[i])
+			if kare == null:
+				continue
+			kare.resize(SIMGE_BOYU, SIMGE_BOYU, Image.INTERPOLATE_LANCZOS)
+			kare.save_png(cikti.path_join(str(kimlikler[i]) + ".png"))
+			yazilan += 1
+		print("ek/", ad, ": kesildi")
+	return yazilan
+
+
 ## Klasördeki resim yolu (.png, .jpg ya da .jpeg); yoksa "".
 func _bul(klasor: String, ad: String) -> String:
 	for uzanti in ["png", "jpg", "jpeg", "webp"]:
@@ -629,6 +669,7 @@ const DUNYA := {
 	"kapak_tabak": [true, 400],    # gümüş servis kapağı (kilitli ülke)
 	"harita_simge": [true, 400],   # menüdeki harita düğmesi
 	"hediye": [true, 300],         # ülke ilerleme hediyesi
+	"menu_simge": [true, 300],     # bölüm menüsü simgesi
 }
 
 

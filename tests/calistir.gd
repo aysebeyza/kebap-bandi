@@ -228,19 +228,20 @@ func test_ulke_ilk_bolumleri_az_yemekle_baslar() -> void:
 	bekle(not Uretici.parametre(veri, Harita.kimlik(0, 999)).is_empty(), "çok ileri bölüm de üretilir")
 
 
-func test_menuler_degisir() -> void:
-	var boy := Harita.menu_boyu(veri)
-	var m1 := Harita.menu(veri, 0, 1)
-	var m2 := Harita.menu(veri, 0, boy + 1)
-	bekle(m1.ad != m2.ad, "yeni menü farklı")
-	bekle(Harita.menu_basi(veri, boy + 1) and not Harita.menu_basi(veri, boy), "menü başı")
-	var adet: int = (veri.ulkeler[0].menuler as Array).size()
-	bekle(Harita.menu(veri, 0, adet * boy + 1).karisik, "menüler bitince karışık menü")
-	esit(Harita.menu(veri, 0, (adet + 1) * boy + 1).ad, m1.ad, "sonra döngü baştan")
-	for u: Dictionary in veri.ulkeler:
-		for m: Dictionary in u.menuler:
-			for y in m.yemekler:
-				bekle(y in u.yemekler, "%s menüsündeki %s ülkenin yemeği" % [u.id, y])
+func test_yemekler_sirayla_acilir() -> void:
+	esit(Harita.acik_yemekler(veri, 0, 1).size(), 3, "Türkiye 3 yemekle başlar")
+	bekle(Harita.yeni_yemekler(veri, 0, 1).is_empty(), "1. bölümde yeni yemek sayılmaz")
+	var s3 := Harita.sonraki_yemek(veri, 0, 1)
+	bekle(not s3.is_empty() and int(s3.bolum) > 1, "sıradaki yemek ileride açılır")
+	esit(Harita.yeni_yemekler(veri, 0, int(s3.bolum)), [s3.yemek], "o bölümde yeni yemek")
+	var p := Uretici.parametre(veri, Harita.kimlik(0, int(s3.bolum)))
+	bekle(s3.yemek in p.yemekler, "yeni yemek açıldığı bölümde var")
+	for no in range(1, 120):
+		var q := Uretici.parametre(veri, Harita.kimlik(0, no))
+		for y in q.yemekler:
+			bekle(Harita.yemek_bolumu(veri, 0, y) <= no, "%d. bölümde %s henüz açılmamış" % [no, y])
+	bekle(Harita.acik_yemekler(veri, 0, 999).size() == (veri.ulkeler[0].yemekler as Array).size(), "sonunda hepsi açık")
+	bekle(Harita.hediye_bolumu(veri, 5) and not Harita.hediye_bolumu(veri, 6), "hediye aralığı")
 
 
 func test_tum_bolumler_cozulebilir() -> void:
@@ -484,7 +485,8 @@ func test_ulke_verisi_tutarli() -> void:
 		for y in u.yemekler:
 			esit(yemek_ulke.get(y, ""), u.id, "%s yemeği tanımlı ve ülkesi doğru" % y)
 		bekle(int(u.get("acilis_bolumu", 0)) > 0, "%s açılış bölümü" % u.id)
-		bekle((u.get("menuler", []) as Array).size() >= 2, "%s en az 2 menü" % u.id)
+		esit((u.get("yemek_bolumu", []) as Array).size(), (u.yemekler as Array).size(), "%s her yemeğin açılış bölümü var" % u.id)
+		esit(int(u.yemek_bolumu[0]), 1, "%s ilk yemek 1. bölümde" % u.id)
 
 
 func test_bolum_kimligi() -> void:

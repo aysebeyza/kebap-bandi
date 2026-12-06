@@ -1,6 +1,6 @@
 extends RefCounted
 ## Bölüm üretici. Ülke içi bölüm numarasından parametreleri hesaplar (data/denge.json →
-## bolum_egrisi, ülkenin menüleri), sonra siparişleri ve malzeme sütunlarını üretir.
+## bolum_egrisi, ülkenin yemek açılış sırası), sonra siparişleri ve malzeme sütunlarını üretir.
 ## Aynı tohum her zaman aynı bölümü verir. Üretilen bölüm otomatik oyuncuyla denenir;
 ## kazanılamazsa bir sonraki tohum denenir.
 
@@ -20,25 +20,25 @@ static func parametre(veri: Dictionary, k: int) -> Dictionary:
 	var no := maxi(1, Harita.kimlik_no(k))
 	var e: Dictionary = veri.denge.bolum_egrisi
 	var u: Dictionary = veri.ulkeler[sira]
-	var yer := Harita.menu_yeri(veri, sira, no)
-	var menu := Harita.menu(veri, sira, no)
-	var boy := Harita.menu_boyu(veri)
-	# zorluk: ülke ilerledikçe artar; her menünün başı biraz daha kolay
-	var dinlenme := roundi(float(e.dinlenme) * (1.0 - float(yer.yer) / float(maxi(1, boy - 1))))
-	var d := maxi(1, no + sira * int(e.ulke_kaymasi) - dinlenme)
-	# yemek çeşidi: menünün başında az, menü ilerledikçe artar
-	var hepsi: Array = (menu.yemekler as Array).duplicate()
-	var ilk := int(e.karisik_yemek_ilk) if menu.karisik else int(e.yemek_ilk)
-	var cesit := ilk + int(yer.tur) + int(yer.yer) / int(e.yemek_artis)
-	cesit = clampi(cesit, 2, mini(hepsi.size(), int(e.yemek_en_fazla)))
+	var d := maxi(1, no + sira * int(e.ulke_kaymasi))
+	# yemekler: bu bölüme kadar açılanlar. Yeni açılan yemek birkaç bölüm hep vardır
+	# (yeni_yemek_suresi); gerisi açık yemeklerden rastgele.
+	var acik := Harita.acik_yemekler(veri, sira, no)
+	var cesit := clampi(int(e.yemek_ilk) + (no - 1) / int(e.yemek_artis_bolum), 1, mini(acik.size(), int(e.yemek_en_fazla)))
 	var tohum := 1000 + sira * 50021 + no * 37
-	if menu.karisik:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = tohum + 5
-		_karistir(hepsi, rng)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + 5
+	var secilen: Array = []
+	var kalan := acik.duplicate()
+	var en_yeni: String = acik.back()
+	if no - Harita.yemek_bolumu(veri, sira, en_yeni) < int(e.yeni_yemek_suresi):
+		secilen.append(en_yeni)
+		kalan.erase(en_yeni)
+	_karistir(kalan, rng)
+	secilen.append_array(kalan.slice(0, cesit - secilen.size()))
 	var p := {
-		"ulke": str(u.id), "no": no, "tohum": tohum, "menu": str(menu.ad),
-		"yemekler": hepsi.slice(0, cesit), "yemek_cesidi": cesit,
+		"ulke": str(u.id), "no": no, "tohum": tohum,
+		"yemekler": secilen, "yemek_cesidi": cesit,
 		"siparis_sayisi": clampi(roundi(float(e.siparis_ilk) + float(e.siparis_artis) * (d - 1)), int(e.siparis_ilk), int(e.siparis_en_fazla)),
 		"adet_min": 1,
 		"adet_max": 4 if d >= int(e.adet4_bolum) else (3 if d >= int(e.adet3_bolum) else 2),

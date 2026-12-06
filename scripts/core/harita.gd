@@ -1,14 +1,12 @@
 extends RefCounted
 ## Dünya turu kuralları. Her ülkenin kendi bölüm sırası vardır ve sınırsız sürer.
 ## Bir ülkede "acilis_bolumu" kadar bölüm bitince sıradaki ülke açılır; eski ülkede
-## oynamaya devam edilir. Bölümler menülere ayrılır (data/denge.json → bolum_egrisi.menu_boyu):
-## ülkenin menüleri sırayla gelir, sonra "Şefin karışık menüsü"; döngü sürer.
+## oynamaya devam edilir. Ülkenin yemekleri bölüm ilerledikçe birer birer açılır.
 ##
 ## İlerleme sözlüğü (kayıtta): {ülke id: ulaşılan bölüm (oynanabilecek en büyük)}.
 ## Bölüm kimliği tek tamsayıdır: ülke sırası * KAT + ülke içi bölüm no.
 
 const KAT := 100000
-const KARISIK_AD := "Şefin Karışık Menüsü"
 
 
 static func kimlik(sira: int, no: int) -> int:
@@ -106,33 +104,59 @@ static func eski_kayittan(veri: Dictionary, bolum: int) -> Dictionary:
 	return sonuc
 
 
-# --- Menüler -----------------------------------------------------------------------
+# --- Yemekler ----------------------------------------------------------------------
+## Ülkenin yemekleri sırayla açılır: ulkeler.json → yemek_bolumu[i], yemekler[i]'nin
+## ilk göründüğü bölüm.
 
-static func menu_boyu(veri: Dictionary) -> int:
-	return int(veri.denge.bolum_egrisi.menu_boyu)
-
-
-## Bölümün menü döngüsündeki yeri: {"sira": kaçıncı menü (0'dan, sınırsız), "yer": menü
-## içinde kaçıncı bölüm (0'dan), "menu": ülkenin menü listesindeki indeks (listede yoksa
-## karışık menü = menü sayısı), "tur": döngü turu}.
-static func menu_yeri(veri: Dictionary, sira: int, no: int) -> Dictionary:
-	var boy := menu_boyu(veri)
-	var m := (no - 1) / boy
-	var adet: int = (veri.ulkeler[sira].menuler as Array).size()
-	return {"sira": m, "yer": (no - 1) % boy, "menu": m % (adet + 1), "tur": m / (adet + 1)}
-
-
-## Bölümün menüsü: {"ad": String, "yemekler": Array, "karisik": bool}.
-static func menu(veri: Dictionary, sira: int, no: int) -> Dictionary:
+static func yemek_bolumu(veri: Dictionary, sira: int, yemek: String) -> int:
 	var u: Dictionary = veri.ulkeler[sira]
-	var y := menu_yeri(veri, sira, no)
-	var liste: Array = u.menuler
-	if int(y.menu) < liste.size():
-		var m: Dictionary = liste[y.menu]
-		return {"ad": str(m.ad), "yemekler": m.yemekler, "karisik": false}
-	return {"ad": KARISIK_AD, "yemekler": u.yemekler, "karisik": true}
+	var i := (u.yemekler as Array).find(yemek)
+	return int(u.yemek_bolumu[i]) if i >= 0 else 1 << 30
 
 
-## Menünün ilk bölümü mü (yeni menü başlıyor).
-static func menu_basi(veri: Dictionary, no: int) -> bool:
-	return (no - 1) % menu_boyu(veri) == 0
+## Bu bölüme kadar açılmış yemekler (açılış sırasıyla).
+static func acik_yemekler(veri: Dictionary, sira: int, no: int) -> Array:
+	var u: Dictionary = veri.ulkeler[sira]
+	var liste := []
+	for i in (u.yemekler as Array).size():
+		if int(u.yemek_bolumu[i]) <= no:
+			liste.append(u.yemekler[i])
+	return liste
+
+
+## Bu bölümde ilk kez çıkan yemekler (1. bölümdeki başlangıç yemekleri sayılmaz).
+static func yeni_yemekler(veri: Dictionary, sira: int, no: int) -> Array:
+	var u: Dictionary = veri.ulkeler[sira]
+	var liste := []
+	if no <= 1:
+		return liste
+	for i in (u.yemekler as Array).size():
+		if int(u.yemek_bolumu[i]) == no:
+			liste.append(u.yemekler[i])
+	return liste
+
+
+## Bu bölümden sonra açılacak ilk yemek: {"yemek": id, "bolum": n}; yoksa boş.
+static func sonraki_yemek(veri: Dictionary, sira: int, no: int) -> Dictionary:
+	var u: Dictionary = veri.ulkeler[sira]
+	var en := {}
+	for i in (u.yemekler as Array).size():
+		var b := int(u.yemek_bolumu[i])
+		if b > no and (en.is_empty() or b < int(en.bolum)):
+			en = {"yemek": str(u.yemekler[i]), "bolum": b}
+	return en
+
+
+## Önceki yemeğin açıldığı bölüm (ilerleme çubuğunun başı).
+static func onceki_yemek_bolumu(veri: Dictionary, sira: int, no: int) -> int:
+	var u: Dictionary = veri.ulkeler[sira]
+	var en := 1
+	for b in u.yemek_bolumu:
+		if int(b) <= no:
+			en = maxi(en, int(b))
+	return en
+
+
+## Hediye bölümü mü (data/denge.json → bolum_egrisi.hediye_aralik). Hediye içeriği ileride.
+static func hediye_bolumu(veri: Dictionary, no: int) -> bool:
+	return no % int(veri.denge.bolum_egrisi.hediye_aralik) == 0
