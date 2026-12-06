@@ -25,6 +25,8 @@ var _font: Font
 var _ayarlar: Control
 var _efekt_dugme: Button
 var _muzik_dugme: Button
+var _sifirla_dugme: Button
+var _sifirla_onay := 0.0   # >0: "emin misin" bekleniyor (saniye)
 var _zaman := 0.0
 var _ust := 0.0
 var _hazir := 1
@@ -61,6 +63,10 @@ func _process(delta: float) -> void:
 	_zaman += delta
 	_degisim = maxf(0.0, _degisim - delta)
 	_bildiri_sure = maxf(0.0, _bildiri_sure - delta)
+	if _sifirla_onay > 0.0:
+		_sifirla_onay = maxf(0.0, _sifirla_onay - delta)
+		if _sifirla_onay == 0.0:
+			_ayar_yazilari()
 	queue_redraw()
 
 
@@ -267,8 +273,10 @@ func _ayarlar_kur() -> void:
 	_muzik_dugme = _dugme("", Color("3d8bd6"), Color("22548a"), 120, 50, func():
 		Ses.muzik_acik = not Ses.muzik_acik
 		_ayar_yazilari())
+	_sifirla_dugme = _dugme("", Color("e0533d"), Color("8f2a1c"), 120, 46, _sifirla_basildi)
 	dikey.add_child(_efekt_dugme)
 	dikey.add_child(_muzik_dugme)
+	dikey.add_child(_sifirla_dugme)
 	dikey.add_child(_dugme("Kapat", Color("4caf50"), Color("2e6b31"), 120, 50, func(): _ayarlar.hide()))
 	_ayar_yazilari()
 	_ayarlar.hide()
@@ -277,9 +285,25 @@ func _ayarlar_kur() -> void:
 func _ayar_yazilari() -> void:
 	_efekt_dugme.text = "Ses efektleri: " + ("Açık" if Ses.efekt_acik else "Kapalı")
 	_muzik_dugme.text = "Müzik: " + ("Açık" if Ses.muzik_acik else "Kapalı")
+	_sifirla_dugme.text = "Emin misin? Tekrar dokun" if _sifirla_onay > 0.0 else "Oyunu sıfırla"
+
+
+## İlk dokunuş onay ister; 3 sn içinde ikinci dokunuş tüm ilerlemeyi siler.
+func _sifirla_basildi() -> void:
+	if _sifirla_onay <= 0.0:
+		_sifirla_onay = 3.0
+		_ayar_yazilari()
+		return
+	_sifirla_onay = 0.0
+	Oyun.sifirla()
+	_secili = 0
+	_ayar_yazilari()
+	_ayarlar.hide()
+	_bildir("Oyun sıfırlandı")
 
 
 func _ayarlari_ac() -> void:
+	_sifirla_onay = 0.0
 	_ayar_yazilari()
 	_ayarlar.show()
 

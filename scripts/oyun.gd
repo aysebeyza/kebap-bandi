@@ -62,3 +62,16 @@ func kaydet() -> void:
 		return
 	var f := FileAccess.open(YOL, FileAccess.WRITE)
 	f.store_var(durum)
+
+
+## Oyunu baştan başlatır: ilerleme, altın ve öğreticiler silinir; ses ayarları kalır.
+func sifirla() -> void:
+	var yeni := {}
+	for anahtar in ["efekt_acik", "muzik_acik"]:
+		if durum.has(anahtar):
+			yeni[anahtar] = durum[anahtar]
+	yeni["ilerleme"] = Harita.eski_kayittan(Veri.yukle(), 1)
+	Ekonomi.kur(yeni, ekonomi)
+	durum = yeni
+	altin_degisti.emit(altin)
+	kaydet()

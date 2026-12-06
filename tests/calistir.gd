@@ -532,6 +532,20 @@ func test_eski_kayit_ilerlemeye_cevrilir() -> void:
 	esit(int(son.hindistan), 16, "tur bitmiş kayıt")
 
 
+func test_oyun_sifirlanir() -> void:
+	var o: Node = load("res://scripts/oyun.gd").new()
+	o.kayit_acik = false
+	o.ekonomi = ekonomi_ayar()
+	o.durum = {"ilerleme": {"turkiye": 23, "italya": 4}, "altin": 900, "ogretici": true,
+		"bag_ogretici": true, "efekt_acik": false, "muzik_acik": true}
+	o.sifirla()
+	esit(o.durum.ilerleme, {"turkiye": 1}, "ilerleme baştan")
+	esit(o.altin, 100, "başlangıç altını")
+	bekle(not o.durum.has("ogretici") and not o.durum.has("bag_ogretici"), "öğreticiler yeniden gösterilir")
+	esit(o.durum.efekt_acik, false, "ses ayarı korunur")
+	o.free()
+
+
 func test_dunya_konumu() -> void:
 	for u: Dictionary in veri.ulkeler:
 		var k: Array = u.get("dunya", [])
