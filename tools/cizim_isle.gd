@@ -24,6 +24,7 @@ const EKLER := {
 	"tr_malzemeler_1": ["uskumru", "kasar", "rus_salatasi", "midye", "yufka", "ispanak", "un", "asma_yapragi",
 		"salgam", "mor_havuc", "kuru_cay", "kuzu"],
 	"tr_malzemeler_2": ["patlican", "nohut", "bugday", "tarhana", "misir_unu", "kuru_uzum", "irmik", "balkabagi", "susam"],
+	"tr_malzemeler_3": ["yogurt", "cig_simit"],   # markasız yoğurt kabı, pişmemiş susamlı simit
 }
 ## Tek parça resimler: dosya → [arka plan temizlensin mi, en uzun kenar]
 const TEKLER := {
@@ -332,6 +333,15 @@ static func izgara_boyu(n: int) -> Vector2i:
 	return Vector2i(4, ceili(n / 4.0))
 
 
+## Ham "yemekler" ızgarasındaki hücre sırası. Oyundaki açılış sırası (ulkeler.json →
+## yemekler) sonradan değişti; ham resimler çizildikleri sırayla kalır.
+const HAM_YEMEK_SIRASI := {
+	"italya": ["pizza", "spagetti", "lazanya", "risotto", "bruschetta", "tiramisu", "gelato", "carbonara"],
+	"meksika": ["taco", "burrito", "quesadilla", "guakamole", "enchilada", "elote", "churros", "nachos"],
+	"hindistan": ["tavuk_kori", "naan", "samosa", "biryani", "mango_lassi", "dal", "tandir_tavuk", "gulab_camun"],
+}
+
+
 func _ulkeleri_isle(ham: String, cikti: String) -> int:
 	var veri := Veri.yukle()
 	var yazilan := 0
@@ -343,7 +353,7 @@ func _ulkeleri_isle(ham: String, cikti: String) -> int:
 		for m: Dictionary in veri.malzemeler:
 			if m.get("ulke", "") == u.id and u.id != "turkiye":
 				yeni_malzeme.append(str(m.id))
-		var izgaralar := {"malzemeler": yeni_malzeme, "yemekler": (u.yemekler as Array).duplicate()}
+		var izgaralar := {"malzemeler": yeni_malzeme, "yemekler": (HAM_YEMEK_SIRASI.get(str(u.id), u.yemekler) as Array).duplicate()}
 		for ad: String in izgaralar:
 			var yol := _bul(klasor, ad)
 			var kimlikler: Array = izgaralar[ad]

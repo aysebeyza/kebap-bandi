@@ -32,7 +32,7 @@
   {"id": "irmik_helvasi", "ad": "İrmik Helvası", "tarif": ["irmik", "seker"], "ulke": "turkiye"},
   {"id": "kabak_tatlisi", "ad": "Kabak Tatlısı", "tarif": ["balkabagi", "seker"], "ulke": "turkiye"},
   {"id": "pismaniye", "ad": "Pişmaniye", "tarif": ["un", "seker", "tereyagi"], "ulke": "turkiye"},
-  {"id": "simit", "ad": "Simit", "tarif": ["susam", "un"], "ulke": "turkiye"},
+  {"id": "simit", "ad": "Simit", "tarif": ["cig_simit"], "ulke": "turkiye"},
   {"id": "pizza", "ad": "Pizza", "tarif": ["hamur", "domates", "peynir"], "ulke": "italya"},
   {"id": "spagetti", "ad": "Spagetti", "tarif": ["makarna", "domates", "feslegen"], "ulke": "italya"},
   {"id": "lazanya", "ad": "Lazanya", "tarif": ["makarna", "kiyma", "peynir"], "ulke": "italya"},
