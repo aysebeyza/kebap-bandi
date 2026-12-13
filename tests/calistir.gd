@@ -180,8 +180,13 @@ func test_tarif_malzemeleri_tanimli() -> void:
 # --- Üretici -------------------------------------------------------------
 
 func test_uretici_malzemeler_tariflere_esit() -> void:
-	var tarifler := Veri.tarifler(veri)
-	var sev := Uretici.taslak(Uretici.parametre(veri, Harita.kimlik(1, 11)), 42, veri)
+	for k in [Harita.kimlik(1, 11), Harita.kimlik(0, 2), Harita.kimlik(2, 6)]:
+		uretici_malzemeleri_dogrula(Uretici.parametre(veri, k))
+
+
+func uretici_malzemeleri_dogrula(p: Dictionary) -> void:
+	var tarifler := Uretici.tarifler(veri, p)
+	var sev := Uretici.taslak(p, 42, veri)
 	var sutunda := {}
 	for s: Array in sev.sutunlar:
 		for m in s:
@@ -190,7 +195,24 @@ func test_uretici_malzemeler_tariflere_esit() -> void:
 	for s: Dictionary in sev.siparisler:
 		for m in tarifler[s.yemek]:
 			gereken[m] = int(gereken.get(m, 0)) + int(s.adet)
-	esit(sutunda, gereken, "sütunlardaki malzemeler siparişlerin tariflerine eşit")
+	esit(sutunda, gereken, "%s %d sütunlardaki malzemeler siparişlerin tariflerine eşit" % [p.ulke, int(p.no)])
+
+
+func test_ilk_bolumlerde_az_malzeme() -> void:
+	for sira in veri.ulkeler.size():
+		for no in range(1, 13):
+			var p := Uretici.parametre(veri, Harita.kimlik(sira, no))
+			var en_fazla: int = 1 if no <= 3 else (2 if no <= 9 else 3)
+			var tarifler := Uretici.tarifler(veri, p)
+			var gorulen := {}
+			for y in p.yemekler:
+				var t: Array = tarifler[y]
+				bekle(t.size() <= en_fazla, "%s %d: %s en fazla %d malzeme" % [p.ulke, no, y, en_fazla])
+				if no >= 10:
+					esit(t.size(), (Veri.tarifler(veri)[y] as Array).size(), "%s %d: %s tam tarif" % [p.ulke, no, y])
+				var anahtar := ",".join(PackedStringArray(t))
+				bekle(not gorulen.has(anahtar), "%s %d: %s ile %s aynı malzemeyle yapılıyor" % [p.ulke, no, y, gorulen.get(anahtar, "")])
+				gorulen[anahtar] = y
 
 
 func test_uretici_ayni_tohum_ayni_bolum() -> void:
@@ -245,12 +267,11 @@ func test_yemekler_sirayla_acilir() -> void:
 
 
 func test_tum_bolumler_cozulebilir() -> void:
-	var tarifler := Veri.tarifler(veri)
 	var liste := kayitli_bolumler()
 	bekle(liste.size() >= veri.ulkeler.size() * 50, "her ülke için kayıtlı bölümler var (tools/bolum_hazirla.gd)")
 	for p: Dictionary in liste:
 		var sev := Uretici.uret(p, veri)
-		bekle(not sev.is_empty() and OtoOyuncu.oyna(Bolum.new(sev, veri.denge, tarifler)),
+		bekle(not sev.is_empty() and OtoOyuncu.oyna(Bolum.new(sev, veri.denge, Uretici.tarifler(veri, p))),
 			"%s %d kayıtlı denemesiyle çözülebilir" % [p.ulke, int(p.no)])
 
 

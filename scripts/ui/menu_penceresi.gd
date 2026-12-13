@@ -20,6 +20,10 @@ var kimlik := 1
 var oyna_var := false
 ## Kilitli bölüm (yalnızca göz atılır).
 var kilitli := false
+## Öğretici: yemeklerin altında gösterilecek kısa açıklama satırları.
+var aciklama: Array = []
+## Alttaki düğmenin yazısı (oyna_var iken).
+var dugme := "Oyna"
 
 var veri: Dictionary
 var _font: Font
@@ -40,13 +44,14 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for y: Dictionary in veri.yemekler:
-		_tarif[y.id] = y.tarif
 		_ad[y.id] = y.ad
 	for m: Dictionary in veri.malzemeler:
 		_ad[m.id] = m.ad
 	var sira := Harita.kimlik_ulke(kimlik)
 	var no := Harita.kimlik_no(kimlik)
-	_yemekler = Uretici.parametre(veri, kimlik).yemekler
+	var p := Uretici.parametre(veri, kimlik)
+	_yemekler = p.yemekler
+	_tarif = Uretici.tarifler(veri, p)
 	_yeniler = Harita.yeni_yemekler(veri, sira, no)
 	# yeni yemekler başta
 	_yemekler.sort_custom(func(a, b): return (a in _yeniler) and not (b in _yeniler))
@@ -59,9 +64,13 @@ func _process(delta: float) -> void:
 
 
 func _kart() -> Rect2:
-	var h := 230.0 + _yemekler.size() * SATIR + (190.0 if oyna_var else 110.0)
+	var h := 230.0 + _yemekler.size() * SATIR + (190.0 if oyna_var else 110.0) + _aciklama_boyu()
 	var w := minf(940.0, size.x - 60.0)
 	return Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+
+
+func _aciklama_boyu() -> float:
+	return 0.0 if aciklama.is_empty() else aciklama.size() * 46.0 + 40.0
 
 
 func _oyna_alani() -> Rect2:
@@ -146,12 +155,19 @@ func _draw() -> void:
 		for t in tarif:
 			adlar.append(_ad.get(t, t))
 		_yazi(Vector2(x + 18, m.y + 28), " · ".join(adlar), 24, Color("8f5729"), false)
+	# öğretici açıklaması
+	if not aciklama.is_empty():
+		var ay := y0 + _yemekler.size() * SATIR + 20.0
+		var ar := Rect2(k.position.x + 34, ay, k.size.x - 68, _aciklama_boyu() - 20.0)
+		_kutu(ar, Color("ffe1a8"), 24, 4, Color("e0a13a"))
+		for i in aciklama.size():
+			_yazi(Vector2(k.get_center().x, ay + 34 + i * 46.0), str(aciklama[i]), 31, KAHVE)
 	# alt
 	if oyna_var:
 		var r := _oyna_alani()
 		_kutu(Rect2(r.position + Vector2(0, 8), r.size), Color(0.2, 0.1, 0.03, 0.35), 40)
 		_kutu(r, Color("4caf50"), 40, 7, Color("2e6b31"))
-		_yazi(r.get_center(), "Oyna", 60, Color.WHITE, true, 8, Color("1e4d21"))
+		_yazi(r.get_center(), dugme, 60, Color.WHITE, true, 8, Color("1e4d21"))
 	else:
 		_yazi(Vector2(k.get_center().x, k.end.y - 58), "Kilitli bölüm — kapatmak için dokun" if kilitli else "Kapatmak için dokun", 28, Color("8f5729"))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -52,6 +52,8 @@ Oynanış mantığı türdeki örnek oyunla aynıdır. Tema, yemekler, karakterl
 - İleride her ülkede bölümler ilerledikçe farklı hediyeler verilir.
 - Bir ülkede 15 bölüm geçilince sıradaki ülkenin haritası açılır, ama eski ülkede de bölümler sürer. Ülke içinde önce 3–4 yemekle başlanır, yemekler artar ve ülkede ilerledikçe farklı tarzda yemekler çıkar. Bölümler sonsuz gibi görünür, çok oynanabilir; sınıra sonra karar verilir.
 - Eski bölümler yeniden oynanmaz. Yemekleri sahibi listeler; ilerledikçe birer birer eklenir. Her bölümün yanında menü simgesi olur: o bölümdeki yemekler ve malzemeleri görünür; oyunun içinde de menü simgesi olur. (İleride siparişlerin altında malzemeler gösterilmeyebilir.)
+- İlk bölümde önce menü açılır: yemekler ve malzemeleri gösterilir, ne yapılacağı kısaca anlatılır.
+- Her ülkede ilk 3 bölümde yemekler tek malzemeyle yapılır, sonra 2 malzemeye, 10. bölümden sonra 3 malzemeye çıkar. Tek malzemeli yemekler o malzemeyle anlamlı olmalı (örnek suşi oyunundaki gibi; "sadece kıymayla lazanya olmaz").
 
 ## Açık konular (varsayılanları docs/GDD.md içinde)
 - Bölüm sayısı ve zorluk eğrisi

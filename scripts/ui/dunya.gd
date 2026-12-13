@@ -402,7 +402,7 @@ func _isaret_ciz(i: int) -> void:
 	draw_circle(m, ISARET_YARICAP + 4, Color("3b2416"), true, -1.0, true)
 	draw_circle(m, ISARET_YARICAP, kenar, true, -1.0, true)
 	draw_circle(m, ISARET_YARICAP * 0.8, Color("efe2c8") if not tam else Color("fbe7a8"), true, -1.0, true)
-	var yemek: String = u.yemekler[0]
+	var yemek: String = str(u.get("vitrin", u.yemekler[0]))  # ülkeyi tanıtan yemek
 	if not kapali or (yeni and _varis >= 0.0):
 		Cizim.ciz(self, yemek, m, ISARET_YARICAP * 0.86)
 	# gümüş servis kapağı (kilitli ya da yeni açılmak üzere)

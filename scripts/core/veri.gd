@@ -12,12 +12,15 @@ static func yukle() -> Dictionary:
 	return v
 
 
-## {yemek: [malzeme, ...]}
-static func tarifler(v: Dictionary) -> Dictionary:
+## {yemek: [malzeme, ...]}. sinir > 0 ise her tarifin yalnızca ilk "sinir" malzemesi
+## (ilk bölümlerde yemekler az malzemeyle yapılır; bkz. Uretici.parametre → malzeme_siniri).
+static func tarifler(v: Dictionary, sinir: int = 0) -> Dictionary:
 	var t := {}
 	for y: Dictionary in v.yemekler:
 		var liste := []
 		for m in y.tarif:
+			if sinir > 0 and liste.size() >= sinir:
+				break
 			liste.append(str(m))
 		t[str(y.id)] = liste
 	return t

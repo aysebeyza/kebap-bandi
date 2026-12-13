@@ -43,6 +43,8 @@ var _tarifler: Dictionary
 var bolum = null
 var bolum_no := 1
 var _menu_pencere: Control = null
+## İlk bölüm öğreticisi: menü kapanınca Menü düğmesi birkaç saniye parlar.
+var _menu_ipucu := 0.0
 ## Otomatik oyuncu dokunsun (duman testi).
 var oto := false
 ## Zaman çarpanı (geliştirme).
@@ -121,7 +123,7 @@ func baslat(no: int) -> void:
 	var sev := Uretici.uret(p, veri)
 	if sev.is_empty():
 		sev = Uretici.taslak(p, int(p.tohum), veri)
-	_tarifler = Veri.tarifler(veri)
+	_tarifler = Uretici.tarifler(veri, p)
 	bolum = Bolum.new(sev, veri.denge, _tarifler)
 	_birikim = 0.0
 	_sonuc_sure = 0.0
@@ -142,6 +144,9 @@ func baslat(no: int) -> void:
 	_ipucu_sure = 0.0
 	_bilgi_sure = 0.0
 	_ogretici = 0 if no == Harita.kimlik(0, 1) and not oto and not bool(Oyun.durum.get("ogretici", false)) else -1
+	_menu_ipucu = 0.0
+	if _ogretici == 0:
+		_ogretici_menusu()
 	var yeniler := Harita.yeni_yemekler(veri, Harita.kimlik_ulke(no), Harita.kimlik_no(no))
 	if not yeniler.is_empty() and not oto:
 		_bilgi = "Yeni yemek: %s!" % _yemek_adi(str(yeniler[0]))
@@ -247,6 +252,7 @@ func _process(delta: float) -> void:
 		return
 	if is_instance_valid(_menu_pencere):
 		return  # menü açıkken oyun durur
+	_menu_ipucu = maxf(0.0, _menu_ipucu - delta)
 	_yardim_guncelle(delta)
 	var dt := delta * hiz * _hiz_carpani()
 	for i in _sallanma.size():
@@ -891,6 +897,19 @@ func _ust_bilgi() -> void:
 	_kutu(md, Color(0.35, 0.22, 0.12, 0.8), 35, 3, Color("fff3dc"))
 	HaritaEkrani.menu_simgesi_ciz(self, md.position + Vector2(40, 35), 54.0)
 	_yazi(Vector2(md.position.x + 116, md.get_center().y), "Menü", 34, Color.WHITE)
+	if _menu_ipucu > 0.0:
+		var nabiz := 0.5 + 0.5 * sin(_menu_ipucu * 8.0)
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_corner_radius_all(44)
+		sb.set_border_width_all(7)
+		sb.border_color = Color(1.0, 0.85, 0.3, 0.6 + 0.4 * nabiz)
+		sb.anti_aliasing = true
+		draw_style_box(sb, md.grow(10 + 6 * nabiz))
+		var b := Rect2(md.get_center().x - 250, md.end.y + 26, 500, 62)
+		_kutu(b, Color(0.18, 0.1, 0.05, 0.9), 26, 4, Color("f2b33d"))
+		draw_colored_polygon(PackedVector2Array([Vector2(md.get_center().x - 16, b.position.y + 2), Vector2(md.get_center().x + 16, b.position.y + 2), Vector2(md.get_center().x, b.position.y - 18)]), Color("f2b33d"))
+		_yazi(b.get_center(), "Menüyü buradan yeniden açabilirsin", 28, Color.WHITE)
 
 
 ## Hazırlık tezgâhı: kapasite kadar yuva; son yuvaya bir şey kalınca kırmızı uyarır.
@@ -1145,6 +1164,21 @@ func _menuyu_goster() -> void:
 	Ses.cal("dugme")
 	_menu_pencere = MenuPenceresi.new()
 	_menu_pencere.kimlik = bolum_no
+	add_child(_menu_pencere)
+
+
+## İlk bölümün başında menüyü açar: yemekler, malzemeleri ve ne yapılacağı.
+func _ogretici_menusu() -> void:
+	_menu_pencere = MenuPenceresi.new()
+	_menu_pencere.kimlik = bolum_no
+	_menu_pencere.oyna_var = true
+	_menu_pencere.dugme = "Başla!"
+	_menu_pencere.aciklama = [
+		"Müşteriler bu yemekleri sipariş eder.",
+		"Alttaki sütunlardan yemeğin malzemesine dokun,",
+		"usta pişirip banda koyar, müşteri alır.",
+	]
+	_menu_pencere.tree_exited.connect(func(): _menu_ipucu = 4.0)
 	add_child(_menu_pencere)
 
 

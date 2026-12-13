@@ -9,7 +9,7 @@ const Bolum = preload("res://scripts/core/bolum.gd")
 const OtoOyuncu = preload("res://scripts/core/oto_oyuncu.gd")
 const Harita = preload("res://scripts/core/harita.gd")
 
-const EN_FAZLA_DENEME := 100
+const EN_FAZLA_DENEME := 200
 const GEVSEME := 20
 
 
@@ -46,11 +46,28 @@ static func parametre(veri: Dictionary, k: int) -> Dictionary:
 		"bag_sayisi": clampi(floori((d - int(e.bag_bas)) * float(e.bag_artis)) + 1, 0, int(e.bag_en_fazla)) if d >= int(e.bag_bas) else 0,
 		"uclu_oran": float(e.uclu_oran) if d >= int(e.uclu_bas) else 0.0,
 		"tezgah": int(e.tezgah),
+		"malzeme_siniri": malzeme_siniri(veri, no),
 	}
 	var onbellek: Array = (veri.bolumler as Dictionary).get(str(u.id), [])
 	if no <= onbellek.size():
 		p["deneme"] = int(onbellek[no - 1])
 	return p
+
+
+## Ülke içi bölümde bir yemeğin en fazla kaç malzemesi istenir (0 = tarifin tamamı).
+## data/denge.json → bolum_egrisi.tek_malzeme_son / iki_malzeme_son. Her ülkede aynı.
+static func malzeme_siniri(veri: Dictionary, no: int) -> int:
+	var e: Dictionary = veri.denge.bolum_egrisi
+	if no <= int(e.tek_malzeme_son):
+		return 1
+	if no <= int(e.iki_malzeme_son):
+		return 2
+	return 0
+
+
+## Bölümün tarifleri (malzeme sınırı uygulanmış).
+static func tarifler(veri: Dictionary, param: Dictionary) -> Dictionary:
+	return Veri.tarifler(veri, int(param.get("malzeme_siniri", 0)))
 
 
 ## Bölümü döner. Veride önceden bulunmuş çözülebilir deneme ("deneme") varsa onu doğrudan
@@ -66,10 +83,10 @@ static func uret(param: Dictionary, veri: Dictionary) -> Dictionary:
 
 ## Otomatik oyuncunun kazanabildiği ilk denemeyi arar.
 static func ara(param: Dictionary, veri: Dictionary) -> Dictionary:
-	var tarifler := Veri.tarifler(veri)
+	var tarif := tarifler(veri, param)
 	for deneme in EN_FAZLA_DENEME:
 		var sev := taslak(gevset(param, deneme), int(param.tohum) + deneme * 7919, veri)
-		if OtoOyuncu.oyna(Bolum.new(sev, veri.denge, tarifler)):
+		if OtoOyuncu.oyna(Bolum.new(sev, veri.denge, tarif)):
 			sev["deneme"] = deneme
 			return sev
 	return {}
@@ -91,7 +108,7 @@ static func gevset(param: Dictionary, deneme: int) -> Dictionary:
 static func taslak(param: Dictionary, tohum: int, veri: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum
-	var tarifler := Veri.tarifler(veri)
+	var tarif := tarifler(veri, param)
 	# Bölümün yemekleri (parametre() menüden seçer); yoksa ülkenin ilk "yemek_cesidi" yemeği.
 	var turler: Array
 	if param.has("yemekler"):
@@ -118,7 +135,7 @@ static func taslak(param: Dictionary, tohum: int, veri: Dictionary) -> Dictionar
 	var parcalar := []
 	for i in siparisler.size():
 		for j in int(siparisler[i].adet):
-			for m in tarifler[siparisler[i].yemek]:
+			for m in tarif[siparisler[i].yemek]:
 				parcalar.append({"m": m, "t": i + rng.randf() * float(param.karisiklik)})
 	parcalar.sort_custom(func(a, b): return a.t < b.t)
 

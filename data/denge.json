@@ -58,6 +58,8 @@
     "hazir_bolum": 150,
     "yemek_ilk": 3,
     "yemek_artis_bolum": 4,
+    "tek_malzeme_son": 3,
+    "iki_malzeme_son": 9,
     "hediye_aralik": 5,
     "yeni_yemek_suresi": 6
   }

@@ -14,7 +14,6 @@ const RASTGELE_DENEME := 50
 
 func _init() -> void:
 	var veri := Veri.yukle()
-	var tarifler := Veri.tarifler(veri)
 	var adim_suresi := float(veri.denge.bant.adim_suresi)
 	var adet := 30
 	if not OS.get_cmdline_user_args().is_empty():
@@ -29,6 +28,7 @@ func _init() -> void:
 		if sev.is_empty():
 			print("%s %2d  COZULEMEDI" % [str(p.ulke).substr(0, 3), int(p.no)])
 			continue
+		var tarifler := Uretici.tarifler(veri, p)
 		var b = Bolum.new(sev, veri.denge, tarifler)
 		var tepe := 0
 		while b.d.sonuc == "" and b.d.adim < 20000:

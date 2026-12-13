@@ -32,7 +32,7 @@
   {"id": "irmik_helvasi", "ad": "İrmik Helvası", "tarif": ["irmik", "seker"], "ulke": "turkiye"},
   {"id": "kabak_tatlisi", "ad": "Kabak Tatlısı", "tarif": ["balkabagi", "seker"], "ulke": "turkiye"},
   {"id": "pismaniye", "ad": "Pişmaniye", "tarif": ["un", "seker", "tereyagi"], "ulke": "turkiye"},
-  {"id": "simit", "ad": "Simit", "tarif": ["un", "susam"], "ulke": "turkiye"},
+  {"id": "simit", "ad": "Simit", "tarif": ["susam", "un"], "ulke": "turkiye"},
   {"id": "pizza", "ad": "Pizza", "tarif": ["hamur", "domates", "peynir"], "ulke": "italya"},
   {"id": "spagetti", "ad": "Spagetti", "tarif": ["makarna", "domates", "feslegen"], "ulke": "italya"},
   {"id": "lazanya", "ad": "Lazanya", "tarif": ["makarna", "kiyma", "peynir"], "ulke": "italya"},
@@ -53,7 +53,7 @@
   {"id": "naan", "ad": "Naan", "tarif": ["hamur", "tereyagi"], "ulke": "hindistan"},
   {"id": "samosa", "ad": "Samosa", "tarif": ["hamur", "patates", "bezelye"], "ulke": "hindistan"},
   {"id": "biryani", "ad": "Biryani", "tarif": ["pirinc", "tavuk", "sogan"], "ulke": "hindistan"},
-  {"id": "mango_lassi", "ad": "Mango Lassi", "tarif": ["yogurt", "mango"], "ulke": "hindistan"},
+  {"id": "mango_lassi", "ad": "Mango Lassi", "tarif": ["mango", "yogurt"], "ulke": "hindistan"},
   {"id": "dal", "ad": "Dal", "tarif": ["mercimek", "baharat"], "ulke": "hindistan"},
   {"id": "tandir_tavuk", "ad": "Tandır Tavuk", "tarif": ["tavuk", "yogurt", "baharat"], "ulke": "hindistan"},
   {"id": "gulab_camun", "ad": "Gulab Camun", "tarif": ["sut", "seker"], "ulke": "hindistan"}
